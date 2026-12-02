@@ -10,7 +10,6 @@
 [![Turborepo](https://img.shields.io/badge/Turborepo-2-EF4444?style=for-the-badge&logo=turborepo)](https://turbo.build)
 [![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma)](https://prisma.io)
 [![MUI](https://img.shields.io/badge/MUI-v6-007FFF?style=for-the-badge&logo=mui)](https://mui.com)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
 _A modern full-stack Enterprise Resource Planning (ERP) platform built natively with **Bun**, featuring a Turborepo monorepo architecture, type-safe APIs, RBAC authentication, real-time analytics, and high-performance developer workflows._
 </div>
