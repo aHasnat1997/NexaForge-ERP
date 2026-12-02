@@ -1,0 +1,88 @@
+enum ProductType {
+  CIVIL
+  MARIN
+  ENGINEERING
+}
+
+enum ProductCategory {
+  CIVIL
+  MARIN
+  ENGINEERING
+}
+
+enum EquipmentStatus {
+  WORKING
+  RUNNING
+  STAND_BY
+  BREAK_DOWN
+}
+
+enum RequestProductStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Products {
+  id                     String          @id @default(auto()) @map("_id") @db.ObjectId
+  createdAdminId         String          @db.ObjectId
+  clientsId              String?         @db.ObjectId
+  equipmentId            String          @unique
+  equipmentImage         Json[]          @default([])
+  registrationNumber     String          @unique
+  equipmentName          String
+  category               ProductCategory
+  status                 EquipmentStatus
+  ownerName              String
+  ownerAddress           String
+  ownerNumber            String
+  charteredBy            String
+  charteredPersonPhone   String
+  charteredPersonAddress String
+  brandName              String
+  model                  String
+  dimensions             String
+  manufacturingYear      String
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  createdAdminInfo Admins             @relation(fields: [createdAdminId], references: [id])
+  client           Clients?           @relation(fields: [clientsId], references: [id])
+  projects         ProductsProjects[]
+  crews            Crews[]
+  requestProduct   RequestProducts[]
+}
+
+model Crews {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  fullName     String
+  phone        String   @unique
+  nid          String   @unique
+  productId    String?  @db.ObjectId
+  isActive     Boolean? @default(true)
+  profileImage Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  product Products? @relation(fields: [productId], references: [id])
+}
+
+model RequestProducts {
+  id                String               @id @default(auto()) @map("_id") @db.ObjectId
+  productId         String               @db.ObjectId
+  projectId         String               @db.ObjectId
+  requestEmployeeId String               @db.ObjectId
+  description       String
+  startDate         DateTime
+  endDate           DateTime
+  actionByAdminId   String?              @db.ObjectId
+  declineReason     String?              @default("")
+  status            RequestProductStatus @default(PENDING)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  product  Products @relation(fields: [productId], references: [id])
+  employee Users    @relation(fields: [requestEmployeeId], references: [id])
+  admin    Admins?  @relation(fields: [actionByAdminId], references: [userId])
+  project  Projects @relation(fields: [projectId], references: [id])
+}

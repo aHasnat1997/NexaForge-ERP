@@ -1,0 +1,79 @@
+enum ProjectType {
+  CIVIL
+  MARIN
+  ENGINEERING
+}
+
+enum ProjectStatus {
+  Completed
+  In_Process
+  ON_GOING
+}
+
+model Projects {
+  id               String        @id @default(auto()) @map("_id") @db.ObjectId
+  projectName      String
+  department       Department
+  clientId         String        @db.ObjectId
+  createdBy        String        @db.ObjectId
+  projectManagerId String        @db.ObjectId
+  startDate        DateTime
+  estimatedEndDate DateTime
+  projectType      ProjectType
+  productType      ProductType
+  status           ProjectStatus
+  street           String
+  city             String
+  state            String
+  zip              Int
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  createdByInfo   Admins              @relation(fields: [createdBy], references: [id])
+  client          Clients             @relation(fields: [clientId], references: [id])
+  projectManager  ProjectManagers     @relation(fields: [projectManagerId], references: [id])
+  projectGallery  ProjectGallery[]
+  products        ProductsProjects[]
+  engineers       ProjectsEngineers[]
+  payments        Payments[]
+  requisitions    Requisitions[]
+  requestProducts RequestProducts[]
+}
+
+// Inter-table relations
+model ProductsProjects {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId String   @db.ObjectId
+  projectId String   @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Products @relation(fields: [productId], references: [id])
+  projects Projects @relation(fields: [projectId], references: [id])
+
+  @@unique([productId, projectId])
+}
+
+model ProjectsEngineers {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  engineerId String   @db.ObjectId
+  projectId  String   @db.ObjectId
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  projects  Projects  @relation(fields: [projectId], references: [id])
+  engineers Engineers @relation(fields: [engineerId], references: [id])
+
+  @@unique([engineerId, projectId])
+}
+
+model DailyReports {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  projectId       String   @db.ObjectId
+  workDescription String
+  workingTime     DateTime
+  overTime        DateTime
+  specialNote     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

@@ -1,0 +1,10 @@
+# Bun runtime & package manager configuration
+[install]
+save = "tilde"
+exact = false
+
+[test]
+root = "."
+preload = []
+coverage = true
+coverageThreshold = 0.8

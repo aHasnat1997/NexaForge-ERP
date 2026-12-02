@@ -1,0 +1,32 @@
+version: '3.9'
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: ./apps/server/Dockerfile
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./apps/server/.env
+    volumes:
+      - ./apps/server:/app/apps/server
+      - ./packages:/app/packages
+      - /app/node_modules
+    command: bun --filter @nexaforge/server dev
+
+  client:
+    build:
+      context: .
+      dockerfile: ./apps/client/Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./apps/client/.env.local
+    volumes:
+      - ./apps/client:/app/apps/client
+      - ./packages:/app/packages
+      - /app/node_modules
+    depends_on:
+      - server
+    command: bun --filter @nexaforge/client dev

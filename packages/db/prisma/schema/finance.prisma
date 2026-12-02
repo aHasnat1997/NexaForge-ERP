@@ -1,0 +1,49 @@
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RequisitionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Payments {
+  id                String        @id @default(auto()) @map("_id") @db.ObjectId
+  projectId         String        @db.ObjectId
+  requestEmployeeId String        @db.ObjectId
+  actionByAdminId   String?       @db.ObjectId
+  title             String
+  description       String
+  amount            Float
+  declineReason     String?       @default("")
+  status            PaymentStatus @default(PENDING)
+  documents         Json[]        @default([])
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  project  Projects @relation(fields: [projectId], references: [id])
+  employee Users    @relation(fields: [requestEmployeeId], references: [id])
+  admin    Admins?  @relation(fields: [actionByAdminId], references: [userId])
+}
+
+model Requisitions {
+  id                String            @id @default(auto()) @map("_id") @db.ObjectId
+  projectId         String            @db.ObjectId
+  requestEmployeeId String            @db.ObjectId
+  title             String
+  description       String
+  amount            Float
+  actionByAdminId   String?           @db.ObjectId
+  declineReason     String?           @default("")
+  status            RequisitionStatus @default(PENDING)
+  documents         Json[]            @default([])
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  project  Projects @relation(fields: [projectId], references: [id])
+  employee Users    @relation(fields: [requestEmployeeId], references: [id])
+  admin    Admins?  @relation(fields: [actionByAdminId], references: [userId])
+}

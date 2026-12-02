@@ -1,0 +1,166 @@
+enum MaritalStatus {
+  MARRIED
+  SINGLE
+}
+
+enum GenderStatus {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum EmployeeType {
+  FULL_TIME
+  PART_TIME
+  INTERN
+  CONTRACTUAL
+  FREELANCER
+  TRAINEE
+  CASUAL
+  INDEPENDENT
+  TEMPORARY
+  PERMANENT
+}
+
+model Users {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName    String
+  lastName     String
+  email        String   @unique
+  password     String
+  profileImage Json?
+  role         UserRole
+  isActive     Boolean? @default(true)
+  isDeleted    Boolean? @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  admins          Admins?
+  projectManagers ProjectManagers?
+  engineers       Engineers?
+  clients         Clients?
+  projectGallery  ProjectGallery[]
+  payments        Payments[]
+  requisitions    Requisitions[]
+  applications    Applications[]
+  medias          Medias[]
+  comments        Comments[]
+  requestProduct  RequestProducts[]
+}
+
+model Admins {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  employeeId     String        @unique
+  userId         String        @unique @db.ObjectId
+  mobile         String
+  userName       String        @unique
+  dob            DateTime
+  maritalStatus  MaritalStatus
+  gender         GenderStatus
+  employeeType   EmployeeType
+  department     Department
+  designation    Designation
+  joiningDate    DateTime
+  officeLocation String
+  nationality    String
+  street         String
+  city           String
+  state          String
+  zip            Int
+  documents      Json[]        @default([])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user            Users             @relation(fields: [userId], references: [id])
+  createProjects  Projects[]
+  products        Products[]
+  payments        Payments[]
+  requisitions    Requisitions[]
+  applications    Applications[]
+  adminSchedule   AdminSchedule[]
+  requestProducts RequestProducts[]
+}
+
+model AdminSchedule {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  adminId   String   @db.ObjectId
+  title     String
+  note      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  admin Admins @relation(fields: [adminId], references: [id])
+}
+
+model ProjectManagers {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  employeeId     String        @unique
+  userId         String        @unique @db.ObjectId
+  mobile         String
+  userName       String        @unique
+  dob            DateTime
+  maritalStatus  MaritalStatus
+  gender         GenderStatus
+  employeeType   EmployeeType
+  department     Department
+  designation    Designation
+  joiningDate    DateTime
+  officeLocation String
+  nationality    String
+  street         String
+  city           String
+  state          String
+  zip            Int
+  documents      Json[]        @default([])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user           Users      @relation(fields: [userId], references: [id])
+  assignProjects Projects[]
+}
+
+model Engineers {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  employeeId     String        @unique
+  userId         String        @unique @db.ObjectId
+  mobile         String
+  userName       String        @unique
+  dob            DateTime
+  maritalStatus  MaritalStatus
+  gender         GenderStatus
+  employeeType   EmployeeType
+  department     Department
+  designation    Designation
+  joiningDate    DateTime
+  officeLocation String
+  nationality    String
+  street         String
+  city           String
+  state          String
+  zip            Int
+  documents      Json[]        @default([])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user           Users               @relation(fields: [userId], references: [id])
+  assignProjects ProjectsEngineers[]
+}
+
+model Clients {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @unique @db.ObjectId
+  mobile    String
+  street    String
+  city      String
+  state     String
+  zip       Int
+  documents Json[]   @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     Users      @relation(fields: [userId], references: [id])
+  projects Projects[]
+  product  Products[]
+}

@@ -1,0 +1,41 @@
+model ProjectGallery {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  projectId  String   @db.ObjectId
+  uploaderId String   @db.ObjectId
+  images     Json[]   @default([])
+  title      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project  Projects   @relation(fields: [projectId], references: [id])
+  uploader Users      @relation(fields: [uploaderId], references: [id])
+  comments Comments[]
+}
+
+model Medias {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  uploaderId  String   @db.ObjectId
+  title       String
+  description String
+  image       Json?
+  keyword     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  uploader Users      @relation(fields: [uploaderId], references: [id])
+  comments Comments[]
+}
+
+model Comments {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  mediaId          String?  @db.ObjectId
+  projectGalleryId String?  @db.ObjectId
+  commenterId      String   @db.ObjectId
+  comment          String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  medias         Medias?         @relation(fields: [mediaId], references: [id])
+  commenter      Users           @relation(fields: [commenterId], references: [id])
+  projectGallery ProjectGallery? @relation(fields: [projectGalleryId], references: [id])
+}
