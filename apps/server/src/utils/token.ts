@@ -1,22 +1,62 @@
-import jwt from 'jsonwebtoken';
-import config from '../config';
+import jwt, { JwtPayload } from "jsonwebtoken";
+import { TTokenPayload } from "../types/token.type";
 
-export const generateAccessToken = (payload: Record<string, unknown>): string => {
-  return jwt.sign(payload, config.JWT_ACCESS_SECRET, {
-    expiresIn: config.JWT_ACCESS_EXPIRES_IN as jwt.SignOptions['expiresIn'],
-  });
+const blackListedTokens: string[] = [];
+
+/**
+ * Sign a unique token for a user.
+ * 
+ * @param {JwtPayload} payload - The payload to sign.
+ * @param {string} secret - The secret key to sign the token.
+ * @param {string} expiresIn - The token expiration time.
+ * @returns {string} - The signed token.
+ */
+const sign = (payload: JwtPayload, secret: string, expiresIn: string): string => {
+  const token = jwt.sign(payload, secret, { expiresIn } as jwt.SignOptions);
+  return token;
 };
 
-export const generateRefreshToken = (payload: Record<string, unknown>): string => {
-  return jwt.sign(payload, config.JWT_REFRESH_SECRET, {
-    expiresIn: config.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions['expiresIn'],
-  });
+/**
+ * Verify a user token.
+ * 
+ * @param {string} token - The token to verify.
+ * @param {string} secret - The secret key to verify the token.
+ * @returns {string | jwt.JwtPayload | TTokenPayload} - The decoded token payload if valid.
+ */
+const verify = (token: string, secret: string): string | jwt.JwtPayload | TTokenPayload => {
+  const verified = jwt.verify(token, secret);
+  return verified;
 };
 
-export const verifyAccessToken = (token: string): jwt.JwtPayload => {
-  return jwt.verify(token, config.JWT_ACCESS_SECRET) as jwt.JwtPayload;
+/**
+ * Decode the payload from a token without verifying.
+ * 
+ * @param {string} token - The token to decode.
+ * @returns {string | jwt.JwtPayload | null | TTokenPayload} - The decoded token payload.
+ */
+const decode = (token: string): string | jwt.JwtPayload | null | TTokenPayload => {
+  const decoded = jwt.decode(token);
+  return decoded;
 };
 
-export const verifyRefreshToken = (token: string): jwt.JwtPayload => {
-  return jwt.verify(token, config.JWT_REFRESH_SECRET) as jwt.JwtPayload;
+/**
+ * Blacklist a token.
+ * 
+ * @param {string} token - The token to blacklist.
+ */
+const blacklist = (token: string): void => {
+  blackListedTokens.push(token);
 };
+
+/**
+ * Check if a token is blacklisted.
+ * 
+ * @param {string} token - The token to check.
+ * @returns {boolean} - Returns true if the token is not blacklisted, false otherwise.
+ */
+const isTokenBlacklisted = (token: string): boolean => {
+  const isMatch = blackListedTokens.find(t => t === token);
+  return !isMatch;
+};
+
+export const Token = { sign, verify, decode, blacklist, isTokenBlacklisted };

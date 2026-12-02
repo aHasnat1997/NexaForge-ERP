@@ -1,24 +1,38 @@
-import { Box } from '@mui/material';
+import * as React from 'react';
+import Box from '@mui/material/Box';
+import CssBaseline from '@mui/material/CssBaseline';
+import Toolbar from '@mui/material/Toolbar';
+import { Metadata } from 'next';
 import SideDrawerTopBar from './components/SideDrawer&TopBar';
 
-const DRAWER_WIDTH = 260;
+const drawerWidth = 260;
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export const metadata: Metadata = {
+  title: 'Dashboard - NexaForge ERP'
+}
+
+export default function RootLayout({
+  children
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-      <SideDrawerTopBar drawerWidth={DRAWER_WIDTH} />
+    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      <CssBaseline />
+      <SideDrawerTopBar drawerWidth={drawerWidth} />
       <Box
         component="main"
         sx={{
           flexGrow: 1,
-          p: { xs: '1rem', sm: '1.5rem' },
-          width: { sm: `calc(100% - ${DRAWER_WIDTH}px)` },
-          mt: '64px',
-          minHeight: 'calc(100vh - 64px)',
+          p: '2rem 1.6rem',
+          width: { sm: `calc(100% - ${drawerWidth}px)` }
         }}
       >
-        {children}
+        <Toolbar />
+        <Box>
+          {children}
+        </Box>
       </Box>
     </Box>
   );
-}
+};

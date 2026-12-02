@@ -7,9 +7,11 @@
     "dev": "bun --bun next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
     "@emotion/cache": "^11.13.1",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
@@ -22,7 +24,6 @@
     "@nexaforge/validators": "*",
     "@reduxjs/toolkit": "^2.3.0",
     "axios": "^1.7.7",
-    "cloudinary": "^2.5.1",
     "dayjs": "^1.11.13",
     "jwt-decode": "^4.0.0",
     "material-ui-popup-state": "^5.3.3",

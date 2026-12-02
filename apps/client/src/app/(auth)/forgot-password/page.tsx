@@ -1,103 +1,111 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useForm, SubmitHandler } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import {
-  Box, Button, Stack, Typography, Alert, TextField, InputAdornment, CircularProgress,
-} from '@mui/material';
-import EmailIcon from '@mui/icons-material/Email';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { useForgotPasswordMutation } from '@/redux/api/endpoints/authApi';
+import assets from "@/assets";
+import { Box, Button, Stack, Typography } from "@mui/material";
+import Image from "next/image";
+import Link from "next/link";
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormInput, FormField, FormItem } from "@/components/form";
 
 const schema = z.object({
-  email: z.string().email({ message: 'Enter a valid email address' }),
+  email: z.string().email({ message: 'use a valid email' })
 });
 
 type FormValues = z.infer<typeof schema>;
 
-export default function ForgotPasswordPage() {
-  const [submitted, setSubmitted] = useState(false);
-  const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
+export default function ForgotPassword() {
+  const router = useRouter();
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
+  const methods = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '' },
+    defaultValues: {
+      email: ''
+    }
   });
 
-  const onSubmit: SubmitHandler<FormValues> = async (values) => {
-    try {
-      await forgotPassword(values).unwrap();
-      setSubmitted(true);
-    } catch {
-      setSubmitted(true); // Don't reveal if email exists
-    }
-  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const formSubmit = (value: any) => {
+    router.push('/set-new-password');
+    console.log(value);
+  }
 
   return (
-    <Stack width="100%" height="100vh" justifyContent="center" alignItems="center" p={3}>
-      <Box
-        sx={{
-          width: '100%',
-          maxWidth: 420,
-          p: 4,
-          bgcolor: 'white',
-          borderRadius: '1.5rem',
-          border: '1px solid rgba(0,0,0,0.08)',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
-        }}
+    <Stack
+      width='100%'
+      height='100vh'
+      padding='2rem'
+      gap='3rem'
+    >
+      <Stack
+        width='100%'
+        height='100%'
+        bgcolor='rgba(15, 118, 110, 0.06)'
+        borderRadius='1.88rem'
+        justifyContent='center'
+        alignItems='center'
       >
-        <Link href="/login" style={{ textDecoration: 'none' }}>
-          <Stack gap={0.5} alignItems="center" mb={3} sx={{ color: 'text.secondary', width: 'fit-content' }}>
-            <ArrowBackIcon fontSize="small" />
-            <Typography fontSize="0.875rem">Back to login</Typography>
-          </Stack>
+        <Image
+          src={assets.logo.icon}
+          alt="logo"
+          width={1500}
+          height={1500}
+          className="size-80"
+        />
+      </Stack>
+      <Stack
+        width='100%'
+        height='100%'
+        justifyContent='center'
+        flexDirection='column'
+        gap='2rem'
+      >
+        <Link href='/login'>
+          <ArrowBackIosNewIcon />
+          Back
         </Link>
-
-        <Typography variant="h5" fontWeight={700} mb={0.5}>
-          Forgot Password
-        </Typography>
-        <Typography color="text.secondary" fontSize="0.875rem" mb={3}>
-          Enter your email and we&apos;ll send you a reset link.
-        </Typography>
-
-        {submitted ? (
-          <Alert severity="success" sx={{ borderRadius: '0.75rem' }}>
-            If this email is registered, you will receive a password reset link shortly.
-          </Alert>
-        ) : (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <Stack flexDirection="column" gap={2}>
-              <TextField
-                {...register('email')}
-                label="Email Address"
-                type="email"
-                error={!!errors.email}
-                helperText={errors.email?.message}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <EmailIcon fontSize="small" color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: '0.75rem' } }}
+        <Box>
+          <Typography
+            component='h4'
+            fontSize='1.875rem'
+            fontWeight={600}
+          >
+            Forgot Password
+          </Typography>
+          <Typography
+            fontSize='1rem'
+            color='text.secondary'
+            fontWeight={300}
+          >
+            Enter your registered email address. we&apos;ll send you a code <br /> to reset your password.
+          </Typography>
+        </Box>
+        <Form {...methods}>
+          <form onSubmit={methods.handleSubmit(formSubmit)} className="flex flex-col gap-4">
+            <FormItem>
+              <FormField
+                name='email'
+                control={methods.control}
+                render={({ field }) => (
+                  <FormInput
+                    {...field}
+                    label='Email'
+                    sx={{
+                      width: '60%'
+                    }}
+                  />
+                )}
               />
-              <Button
-                type="submit"
-                fullWidth
-                size="large"
-                disabled={isLoading}
-                sx={{ borderRadius: '0.75rem', py: 1.5 }}
-              >
-                {isLoading ? <CircularProgress size={20} color="inherit" /> : 'Send Reset Link'}
-              </Button>
-            </Stack>
+            </FormItem>
+            <Button sx={{ width: '60%' }} type="submit">
+              Send Email
+            </Button>
           </form>
-        )}
-      </Box>
+        </Form>
+      </Stack>
     </Stack>
   );
-}
+};

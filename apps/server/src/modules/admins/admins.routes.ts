@@ -1,107 +1,89 @@
-import { Router } from 'express';
-import { AdminController } from './admins.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import { AdminController } from "./admins.controllers";
+import validateRequest from "../../middlewares/validateRequest";
+import { AdminValidation } from "./admins.validation";
 
-export const AdminRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Admin
- *   description: Admin management
- */
+// Create a new Express Router instance
+export const AdminRoutes = Router();
 
 /**
- * @swagger
- * /admins:
- *   get:
- *     summary: Get all admins
- *     tags: [Admin]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of admins
+ * Route to get all employee data.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-AdminRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), AdminController.getAll);
+AdminRoutes.get(
+  '/employee/all',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  AdminController.getAllEmployee
+);
 
 /**
- * @swagger
- * /admins/{id}:
- *   get:
- *     summary: Get admins by ID
- *     tags: [Admin]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Admin details
- *       404:
- *         description: Not found
+ * Route to get all admin data.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-AdminRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), AdminController.getById);
+AdminRoutes.get(
+  '/employee/:id',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  AdminController.getSingleEmployeeData
+);
 
 /**
- * @swagger
- * /admins:
- *   post:
- *     summary: Create admins
- *     tags: [Admin]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get all admin data.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-AdminRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), AdminController.create);
+AdminRoutes.get(
+  '/all',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  AdminController.getAll
+);
 
 /**
- * @swagger
- * /admins/{id}:
- *   patch:
- *     summary: Update admins
- *     tags: [Admin]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to get single admin data.
+ * @route GET /:id
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-AdminRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), AdminController.update);
+AdminRoutes.get(
+  '/:id',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  AdminController.getSingle
+);
 
 /**
- * @swagger
- * /admins/{id}:
- *   delete:
- *     summary: Delete admins
- *     tags: [Admin]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to update admin data.
+ * @route PATCH /:userId/update
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware validateRequest - Middleware to validate the request body using the adminUpdateSchema.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-AdminRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), AdminController.remove);
+AdminRoutes.patch(
+  '/:userId/update',
+  validateRequest(AdminValidation.adminUpdateSchema),
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  AdminController.updateSingle
+);
+
+/**
+ * Route to create admin schedule data.
+ * @route POST /schedule
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
+ */
+AdminRoutes.post(
+  '/schedule',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  validateRequest(AdminValidation.adminCreateScheduleSchema),
+  AdminController.createAdminSchedule
+);

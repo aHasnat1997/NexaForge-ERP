@@ -24,14 +24,7 @@ const theme = createTheme({
       main: '#10B981',
     },
     warning: {
-      main: '#F59E0B',
-    },
-    error: {
-      main: '#EF4444',
-    },
-    background: {
-      default: '#F8FAFC',
-      paper: '#FFFFFF',
+      main: '#F45B69',
     },
   },
   components: {
@@ -40,21 +33,8 @@ const theme = createTheme({
         variant: 'contained',
         sx: {
           borderRadius: '.5rem',
-          fontSize: '.85rem',
-          padding: '.5rem 1.25rem',
-          textTransform: 'none',
-          fontWeight: 600,
-          boxShadow: 'none',
-          '&:hover': { boxShadow: 'none' },
-        },
-      },
-    },
-    MuiCard: {
-      defaultProps: {
-        sx: {
-          borderRadius: '1rem',
-          border: '0.5px solid rgba(162, 161, 168, 0.20)',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+          fontSize: '.8rem',
+          padding: '.5rem 1rem',
         },
       },
     },
@@ -67,51 +47,45 @@ const theme = createTheme({
       },
     },
     MuiContainer: {
-      defaultProps: { maxWidth: 'lg' },
+      defaultProps: {
+        maxWidth: 'lg',
+      },
     },
     MuiStack: {
-      defaultProps: { direction: 'row' },
+      defaultProps: {
+        direction: 'row',
+      },
     },
     MuiTextField: {
-      defaultProps: { variant: 'outlined', fullWidth: true },
+      defaultProps: {
+        variant: 'outlined',
+        fullWidth: true,
+      },
     },
     MuiTypography: {
-      defaultProps: { color: 'text.primary' },
+      defaultProps: {
+        color: 'text.primary',
+      },
     },
     MuiBackdrop: {
       styleOverrides: {
         root: {
           backdropFilter: 'blur(15px)',
-          backgroundColor: 'rgba(0, 0, 0, 0.4)',
+          backgroundColor: 'rgba(0, 0, 0, 0.5)',
         },
       },
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: '1.5rem' },
-      },
-    },
-    MuiChip: {
-      defaultProps: {
-        sx: { borderRadius: '.5rem', fontWeight: 500 },
-      },
-    },
-    MuiTableHead: {
-      styleOverrides: {
-        root: { backgroundColor: '#F1F5F9' },
+        root: {
+          borderRadius: '1.5rem',
+        },
       },
     },
   },
   typography: {
     fontFamily: ['Lexend', 'sans-serif'].join(','),
-    h1: { fontWeight: 700 },
-    h2: { fontWeight: 700 },
-    h3: { fontWeight: 600 },
-    h4: { fontWeight: 600 },
-    h5: { fontWeight: 600 },
-    h6: { fontWeight: 600 },
   },
-  shape: { borderRadius: 8 },
 });
 
 export default theme;

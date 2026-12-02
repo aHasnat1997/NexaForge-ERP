@@ -1,107 +1,81 @@
-import { Router } from 'express';
-import { CrewController } from './crews.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { CrewController } from "./crews.controllers";
+import { CrewValidation } from "./crews.validation";
 
-export const CrewRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Crew
- *   description: Crew management
- */
+// Create a new instance of Express Router
+export const CrewRoutes = Router();
 
 /**
- * @swagger
- * /crews:
- *   get:
- *     summary: Get all crews
- *     tags: [Crew]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of crews
+ * Route to create a new crew.
+ * @route POST /create
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the crewSchema.
+ * @returns {void}
  */
-CrewRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), CrewController.getAll);
+CrewRoutes.post(
+  '/create',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(CrewValidation.crewSchema),
+  CrewController.create
+);
 
 /**
- * @swagger
- * /crews/{id}:
- *   get:
- *     summary: Get crews by ID
- *     tags: [Crew]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Crew details
- *       404:
- *         description: Not found
+ * Route to get all crews.
+ * @route GET /all
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @returns {void}
  */
-CrewRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), CrewController.getById);
+CrewRoutes.get(
+  '/all',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  CrewController.getAll
+);
 
 /**
- * @swagger
- * /crews:
- *   post:
- *     summary: Create crews
- *     tags: [Crew]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get a single crew by ID.
+ * @route GET /:id
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @param {string} id - The ID of the crew to retrieve.
+ * @returns {void}
  */
-CrewRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), CrewController.create);
+CrewRoutes.get(
+  '/:id',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  CrewController.getSingle
+);
 
 /**
- * @swagger
- * /crews/{id}:
- *   patch:
- *     summary: Update crews
- *     tags: [Crew]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to update a single crew by ID.
+ * @route PATCH /:id/update
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @param {string} id - The ID of the crew to update.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the updateSchema.
+ * @returns {void}
  */
-CrewRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), CrewController.update);
+CrewRoutes.patch(
+  '/:id/update',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(CrewValidation.updateSchema),
+  CrewController.updateSingle
+);
 
 /**
- * @swagger
- * /crews/{id}:
- *   delete:
- *     summary: Delete crews
- *     tags: [Crew]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to assign crew to project.
+ * @route PATCH /assign/product
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the assignSchema.
+ * @returns {void}
  */
-CrewRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), CrewController.remove);
+CrewRoutes.patch(
+  '/assign/product',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(CrewValidation.assignSchema),
+  CrewController.assignCrew
+);

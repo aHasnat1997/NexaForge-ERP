@@ -1,7 +1,19 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export const createPaymentSchema = z.object({
-  // TODO: Add validation fields for payments
-}).passthrough();
+const paymentSchema = z.object({
+  title: z.string(),
+  projectId: z.string(),
+  description: z.string(),
+  amount: z.number(),
+  documents: z.array(z.object({})).optional(),
+});
 
-export const updatePaymentSchema = createPaymentSchema.partial();
+const paymentStatusSchema = z.object({
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  declineReason: z.string().optional()
+})
+
+export const PaymentValidation = {
+  paymentSchema,
+  paymentStatusSchema
+};

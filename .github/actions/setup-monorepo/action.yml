@@ -1,0 +1,41 @@
+name: Setup NexaForge Monorepo
+description: Installs Bun, restores dependency & Turborepo caches, installs workspace packages, and generates the shared Prisma client.
+
+inputs:
+  generate-prisma:
+    description: Whether to generate the Prisma client after install
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: latest
+
+    - name: Cache Bun Global Store
+      uses: actions/cache@v4
+      with:
+        path: ~/.bun/install/cache
+        key: bun-cache-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-cache-${{ runner.os }}-
+
+    - name: Cache Turborepo Artifacts
+      uses: actions/cache@v4
+      with:
+        path: .turbo
+        key: turbo-${{ runner.os }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-
+
+    - name: Install Monorepo Dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+
+    - name: Generate Shared Prisma Client (@nexaforge/db)
+      if: inputs.generate-prisma == 'true'
+      shell: bash
+      run: bun run db:generate

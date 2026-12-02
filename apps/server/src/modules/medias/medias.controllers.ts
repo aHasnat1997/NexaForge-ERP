@@ -1,33 +1,128 @@
-import { Request, Response } from 'express';
-import { asyncHandler } from '../../utils/handelAsyncReq';
-import { sendSuccess } from '../../utils/successResponse';
-import { MediaServices } from './medias.services';
-import { HTTPStatusCode } from '../../utils/httpCode';
+import { Request, Response } from "express";
+import handelAsyncReq from "../../utils/handelAsyncReq";
+import { MediaService } from "./medias.services";
+import successResponse from "../../utils/successResponse";
+import { HTTPStatusCode } from "../../utils/httpCode";
+
+/**
+ * Handles the request to create media information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const create = handelAsyncReq(async (req: Request, res: Response) => {
+  // Retrieve the media information using the MediaService
+  const result = await MediaService.create(req.user.id, req.body);
+
+  // Send a success response with the retrieved media information
+  successResponse(res, {
+    message: 'Media created successfully.',
+    data: result,
+  }, HTTPStatusCode.Created);
+});
+
+/**
+ * Handles the request to retrieve all media information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getAll = handelAsyncReq(async (req: Request, res: Response) => {
+  // Retrieve the media information using the MediaService
+  const result = await MediaService.allInfo(req.query);
+
+  // Send a success response with the retrieved media information
+  successResponse(res, {
+    message: 'All media found successfully.',
+    mete: result.meta,
+    data: result.result,
+  }, HTTPStatusCode.Created);
+});
+
+/**
+ * Handles the request to retrieve all media information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
+  // Retrieve the media information using the MediaService
+  const result = await MediaService.singleInfo(req.params.id);
+
+  // Send a success response with the retrieved media information
+  successResponse(res, {
+    message: 'Media info found successfully.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
+
+/**
+ * Handles the request to update media information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const editOne = handelAsyncReq(async (req: Request, res: Response) => {
+  // Update the media information using the MediaService
+  const result = await MediaService.edit(req.user.id, req.params.id, req.body);
+
+  // Send a success response with the retrieved media information
+  successResponse(res, {
+    message: 'Edit media info found successfully.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
+
+/**
+ * Handles the request to add media comment information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const comment = handelAsyncReq(async (req: Request, res: Response) => {
+  // Add comment using the MediaService
+  const result = await MediaService.addComment(req.user.id, req.params.id, req.body);
+
+  // Send a success response with the retrieved media information
+  successResponse(res, {
+    message: 'Media comment add successful.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
+
+/**
+ * Handles the request to delete media comment information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const deleteComment = handelAsyncReq(async (req: Request, res: Response) => {
+  // Delete comment using the MediaService
+  const result = await MediaService.deleteComment(req.user.id, req.params.id);
+
+  // Send a success response with the retrieved media comment information
+  successResponse(res, {
+    message: 'Media comment delete successful.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
+
+/**
+ * Handles the request to delete media information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const deleteOne = handelAsyncReq(async (req: Request, res: Response) => {
+  // Delete media using the MediaService
+  const result = await MediaService.deleteSingle(req.user.id, req.params.id);
+
+  // Send a success response with the retrieved media information
+  successResponse(res, {
+    message: 'Media delete successful.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
 
 export const MediaController = {
-  getAll: asyncHandler(async (req: Request, res: Response) => {
-    const { page = 1, limit = 10, search } = req.query;
-    const result = await MediaServices.getAll(Number(page), Number(limit), search as string);
-    sendSuccess(res, { message: 'Media list retrieved', data: result.data, meta: result.meta });
-  }),
-
-  getById: asyncHandler(async (req: Request, res: Response) => {
-    const result = await MediaServices.getById(req.params['id']);
-    sendSuccess(res, { message: 'Media retrieved', data: result });
-  }),
-
-  create: asyncHandler(async (req: Request, res: Response) => {
-    const result = await MediaServices.create(req.body, (req as any).user);
-    sendSuccess(res, { statusCode: HTTPStatusCode.Created, message: 'Media created', data: result });
-  }),
-
-  update: asyncHandler(async (req: Request, res: Response) => {
-    const result = await MediaServices.update(req.params['id'], req.body);
-    sendSuccess(res, { message: 'Media updated', data: result });
-  }),
-
-  remove: asyncHandler(async (req: Request, res: Response) => {
-    await MediaServices.remove(req.params['id']);
-    sendSuccess(res, { message: 'Media deleted', data: null });
-  }),
+  create,
+  getAll,
+  getSingle,
+  editOne,
+  comment,
+  deleteComment,
+  deleteOne
 };

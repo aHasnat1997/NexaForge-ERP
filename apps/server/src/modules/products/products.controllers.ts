@@ -1,33 +1,111 @@
-import { Request, Response } from 'express';
-import { asyncHandler } from '../../utils/handelAsyncReq';
-import { sendSuccess } from '../../utils/successResponse';
-import { ProductServices } from './products.services';
-import { HTTPStatusCode } from '../../utils/httpCode';
+import { Request, Response } from "express";
+import handelAsyncReq from "../../utils/handelAsyncReq";
+import successResponse from "../../utils/successResponse";
+import { HTTPStatusCode } from "../../utils/httpCode";
+import { ProductService } from "./products.services";
 
+/**
+ * Handles the request to create product information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const create = handelAsyncReq(async (req: Request, res: Response) => {
+  // Retrieve the admin id from request
+  const adminId = req.user?.profile?.id;
+
+  // Retrieve the user's profile information using the ProductService
+  const result = await ProductService.cerate(adminId, req.body);
+
+  // Send a success response with the retrieved profile information
+  successResponse(
+    res,
+    {
+      message: "Product created successfully.",
+      data: result,
+    },
+    HTTPStatusCode.Created
+  );
+});
+
+/**
+ * Handles the request to retrieve all product information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getAll = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the query from the request
+  const query = req.query;
+  // Retrieve the user's profile information using the ProductService
+  const result = await ProductService.allInfo(query);
+
+  // Send a success response with the retrieved profile information
+  successResponse(
+    res,
+    {
+      message: "All product found successfully.",
+      mete: result.meta,
+      data: {
+        productMetaData: result.productMetaData,
+        products: result.result,
+      },
+    },
+    HTTPStatusCode.Ok
+  );
+});
+
+/**
+ * Handles the request to retrieve single product information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the product ID from the request parameters
+  const id = req.params.id;
+
+  // Retrieve the user's profile information using the UserService
+  const result = await ProductService.singleInfo(id);
+
+  // Send a success response with the retrieved profile information
+  successResponse(
+    res,
+    {
+      message: "Product info found successfully.",
+      data: result,
+    },
+    HTTPStatusCode.Ok
+  );
+});
+
+/**
+ * Handles the request to update product information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const updateSingle = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the product ID from the request parameters
+  const id = req.params.id;
+
+  // Extract the update data from the request body
+  const updateData = req.body;
+
+  // Retrieve the product's information using the ProductService
+  const result = await ProductService.updateInfo(id, updateData);
+
+  // Send a success response with the retrieved product information
+  successResponse(
+    res,
+    {
+      message: "Update product info successfully.",
+      data: result,
+    },
+    HTTPStatusCode.Ok
+  );
+});
+
+// Export the Product Controller with the defined methods
 export const ProductController = {
-  getAll: asyncHandler(async (req: Request, res: Response) => {
-    const { page = 1, limit = 10, search } = req.query;
-    const result = await ProductServices.getAll(Number(page), Number(limit), search as string);
-    sendSuccess(res, { message: 'Product list retrieved', data: result.data, meta: result.meta });
-  }),
-
-  getById: asyncHandler(async (req: Request, res: Response) => {
-    const result = await ProductServices.getById(req.params['id']);
-    sendSuccess(res, { message: 'Product retrieved', data: result });
-  }),
-
-  create: asyncHandler(async (req: Request, res: Response) => {
-    const result = await ProductServices.create(req.body, (req as any).user);
-    sendSuccess(res, { statusCode: HTTPStatusCode.Created, message: 'Product created', data: result });
-  }),
-
-  update: asyncHandler(async (req: Request, res: Response) => {
-    const result = await ProductServices.update(req.params['id'], req.body);
-    sendSuccess(res, { message: 'Product updated', data: result });
-  }),
-
-  remove: asyncHandler(async (req: Request, res: Response) => {
-    await ProductServices.remove(req.params['id']);
-    sendSuccess(res, { message: 'Product deleted', data: null });
-  }),
+  create,
+  getAll,
+  getSingle,
+  updateSingle,
 };

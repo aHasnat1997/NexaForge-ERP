@@ -1,24 +1,58 @@
-import { baseApi } from '../baseApi';
+import { baseApi } from "../baseApi";
 
 const clientsApi = baseApi.injectEndpoints({
-  endpoints: (builder) => ({
-    getClients: builder.query<
-      { success: boolean; data: unknown[]; meta?: { page: number; limit: number; total: number } },
-      { page?: number; limit?: number; search?: string }
-    >({
-      query: (params) => ({ url: '/client', params }),
-      providesTags: ['Client'],
+  endpoints: (build) => ({
+    allClients: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/client/all',
+        params
+      }),
+      providesTags: ['clients']
     }),
-    getClient: builder.query<{ success: boolean; data: unknown }, string>({
-      query: (id) => `/client/${id}`,
-      providesTags: (_r, _e, id) => [{ type: 'Client', id }],
+
+    singleClients: build.query({
+      query: (id) => ({
+        method: 'GET',
+        url: `/client/${id}`,
+      }),
+      providesTags: ['clients']
     }),
-    createClient: builder.mutation<{ success: boolean; data: unknown }, Record<string, unknown>>({
-      query: (body) => ({ url: '/client', method: 'POST', body }),
-      invalidatesTags: ['Client'],
+
+    addClient: build.mutation({
+      query: (data) => ({
+        method: 'POST',
+        url: '/user/registration/client',
+        data
+      }),
+      invalidatesTags: ['clients']
     }),
-  }),
-  overrideExisting: false,
+
+    updateClient: build.mutation({
+      query: ({ data, userId }) => ({
+        method: 'PATCH',
+        url: `/client/${userId}/update`,
+        data
+      }),
+      invalidatesTags: ['clients']
+    }),
+
+    deleteClient: build.mutation({
+      query: (userId) => ({
+        method: 'DELETE',
+        url: `/user/${userId}/soft-delete`,
+        data: { isDeleted: true },
+      }),
+      invalidatesTags: ['clients', 'dashboards']
+    }),
+  })
 });
 
-export const { useGetClientsQuery, useGetClientQuery, useCreateClientMutation } = clientsApi;
+export const {
+  useAllClientsQuery,
+  useSingleClientsQuery,
+  useAddClientMutation,
+  useUpdateClientMutation,
+  useDeleteClientMutation
+} = clientsApi;
+export default clientsApi;

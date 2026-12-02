@@ -1,32 +1,151 @@
-version: '3.9'
+# ─────────────────────────────────────────────────────────────────────────────
+# NexaForge ERP — Production Ephemeral Docker Compose Stack
+#
+# Runs the entire ERP in production mode (MongoDB RS, Chainguard MinIO S3,
+# Mailpit, compiled Bun API server with auto-seeding, and production Next.js).
+#
+# Zero persistent host volumes are created.
+# Run `./demo.sh` (or `bun run demo`) so pressing Ctrl+C automatically tears
+# down ALL containers, networks, volumes, and images — leaving nothing behind.
+#
+# Manual teardown command:
+#   docker compose down --rmi all --volumes --remove-orphans
+# ─────────────────────────────────────────────────────────────────────────────
+name: nexaforge-erp
 
 services:
+  # 1. MongoDB 7 (Single-node Replica Set for Prisma transactions — ephemeral)
+  mongodb:
+    image: mongo:7
+    container_name: nexaforge-mongodb
+    restart: "no"
+    stop_grace_period: 5s
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: >
+        mongosh --quiet --eval "
+          try {
+            rs.status().ok ? quit(0) : quit(1);
+          } catch (e) {
+            rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongodb:27017' }] }).ok ? quit(0) : quit(1);
+          }
+        "
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
+
+  # 2. Self-hosted MinIO S3 Object Storage (Chainguard zero-CVE image — ephemeral)
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: nexaforge-minio
+    restart: "no"
+    stop_grace_period: 5s
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-nexaforge_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-nexaforge_minio_secret_2026}
+    volumes:
+      - /data
+
+  # 3. Mailpit — Local SMTP & Web Inbox (http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: nexaforge-mailpit
+    restart: "no"
+    stop_grace_period: 5s
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # 4. NexaForge Production API Server (Compiled Bun + Express + Prisma)
+  # Automatically waits for MinIO, pushes schema, creates public S3 bucket & seeds data.
   server:
     build:
       context: .
       dockerfile: ./apps/server/Dockerfile
+    container_name: nexaforge-server
+    restart: "no"
+    stop_grace_period: 5s
     ports:
       - "5000:5000"
-    env_file:
-      - ./apps/server/.env
-    volumes:
-      - ./apps/server:/app/apps/server
-      - ./packages:/app/packages
-      - /app/node_modules
-    command: bun --filter @nexaforge/server dev
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: mongodb://mongodb:27017/nexaforge?directConnection=true
+      CLIENT_URLS: http://localhost:3000
+      BCRYPT_SALT_ROUNDS: 10
+      DEFAULT_PASS: ${DEFAULT_PASS:-NexaForge@123}
+      SUPER_ADMIN_EMAIL: superadmin@nexaforge.io
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-nexaforge_access_secret_key_change_in_production_2026}
+      ACCESS_TOKEN_EXPIRES_TIME: 7d
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:-nexaforge_refresh_secret_key_change_in_production_2026}
+      REFRESH_TOKEN_EXPIRES_TIME: 30d
+      FORGOT_TOKEN_SECRET: ${FORGOT_TOKEN_SECRET:-nexaforge_forgot_secret_key_change_in_production_2026}
+      FORGOT_TOKEN_EXPIRES_TIME: 15m
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: http://localhost:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-nexaforge_admin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-nexaforge_minio_secret_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-nexaforge-uploads}
+      MINIO_REGION: us-east-1
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      FROM_EMAIL: no-reply@nexaforge.io
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
+  # 5. NexaForge Production Web Client (Compiled Next.js 14)
   client:
     build:
       context: .
       dockerfile: ./apps/client/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5000/nexaforge/api/v1
+        NEXT_PUBLIC_MINIO_URL: http://localhost:9000
+        NEXT_PUBLIC_MINIO_BUCKET: ${MINIO_BUCKET:-nexaforge-uploads}
+    container_name: nexaforge-client
+    restart: "no"
+    stop_grace_period: 5s
     ports:
       - "3000:3000"
-    env_file:
-      - ./apps/client/.env.local
-    volumes:
-      - ./apps/client:/app/apps/client
-      - ./packages:/app/packages
-      - /app/node_modules
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:5000/nexaforge/api/v1
+      INTERNAL_API_URL: http://server:5000/nexaforge/api/v1
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-nexaforge_nextauth_dev_secret_change_in_production_2026}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_URL: http://localhost:9000
+      NEXT_PUBLIC_MINIO_URL: http://localhost:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-nexaforge_admin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-nexaforge_minio_secret_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-nexaforge-uploads}
+      MINIO_REGION: us-east-1
     depends_on:
-      - server
-    command: bun --filter @nexaforge/client dev
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

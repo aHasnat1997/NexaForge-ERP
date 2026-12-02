@@ -1,98 +1,500 @@
-import bcrypt from 'bcrypt';
-import prisma from '../../db';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../../utils/token';
-import { NotFoundError, UnauthorizedError } from '../../error/AppError';
-import { logger } from '../../utils/logger';
+import bcrypt from "bcrypt";
+import config from "../../config";
+import prisma from "../../db";
+import { Prisma, Users } from "@prisma/client";
+import { TTokenPayload } from "../../types/token.type";
+import { Token } from "../../utils/token";
+import {
+  TClientRegistration,
+  TEmployeeRegistration,
+  TLogin,
+  TResetPassword,
+  TSetNewPassword,
+} from "../../types/user.type";
+import { sandMail } from "../../controllers/sendMail";
+import path from "path";
+import ejs from "ejs";
 
-export const UserServices = {
-  async login(email: string, password: string) {
-    const user = await prisma.users.findUnique({ where: { email } });
+/**
+ * Logs in a user by verifying their email and password.
+ * @param payload - Object containing the email and password of the user.
+ * @returns An object containing the access token and refresh token.
+ * @throws Will throw an error if the password is incorrect.
+ */
+async function login(payload: TLogin) {
+  // Find the user in the database by email
+  const isUserExisted = await prisma.users.findUniqueOrThrow({
+    where: {
+      email: payload.email,
+    },
+  });
 
-    if (!user || !user.isActive) {
-      throw new UnauthorizedError('Invalid credentials');
-    }
+  // Checking user current is active and deleted status
+  if (isUserExisted.isActive === false) throw new Error("User not active!");
+  if (isUserExisted.isDeleted === true) throw new Error("User Deleted!");
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      throw new UnauthorizedError('Invalid credentials');
-    }
+  // Compare the provided password with the stored hashed password
+  const isPasswordMatch = await bcrypt.compare(
+    payload.password,
+    isUserExisted.password
+  );
+  if (!isPasswordMatch) throw new Error("Password incorrect.");
 
-    const payload = { id: user.id, email: user.email, role: user.role };
-    const accessToken = generateAccessToken(payload);
-    const refreshToken = generateRefreshToken(payload);
+  // Create a token payload with user details
+  const tokenPayload: TTokenPayload = {
+    id: isUserExisted.id,
+    firstName: isUserExisted.firstName,
+    lastName: isUserExisted.lastName,
+    email: isUserExisted.email,
+    role: isUserExisted.role,
+  };
 
-    logger.info(`User logged in: ${email}`);
+  // Generate access and refresh tokens using the token payload and secret keys
+  const accessToken = Token.sign(
+    tokenPayload,
+    config.TOKEN.ACCESS_TOKEN_SECRET,
+    config.TOKEN.ACCESS_TOKEN_EXPIRES_TIME
+  );
+  const refreshToken = Token.sign(
+    tokenPayload,
+    config.TOKEN.REFRESH_TOKEN_SECRET,
+    config.TOKEN.REFRESH_TOKEN_EXPIRES_TIME
+  );
 
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-      },
+  // Return the generated tokens
+  return { accessToken, refreshToken };
+}
+
+/**
+ * Registers a new employee by creating user and role-specific records in the database.
+ * @param payload - Object containing the employee's registration information.
+ * @returns An object containing the newly created user's information along with role-specific data.
+ */
+async function employeeRegistration(payload: TEmployeeRegistration) {
+  // Hash the provided password with the specified number of salt rounds
+  const hashedPassword = await bcrypt.hash(
+    config.DEFAULT_USER_PASS!,
+    Number(config.BCRYPT_SALT_ROUNDS)
+  );
+
+  // Perform a database transaction to create user and role-specific records
+  const result = await prisma.$transaction(async (tx: any) => {
+    // Create a user information object
+    const userInfo = {
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      email: payload.email,
+      profileImage: payload?.profileImage,
+      password: hashedPassword,
+      role: payload.role,
     };
-  },
 
-  async refreshToken(token: string) {
-    const decoded = verifyRefreshToken(token);
-    const user = await prisma.users.findUnique({ where: { id: decoded['id'] } });
-
-    if (!user || !user.isActive) {
-      throw new UnauthorizedError('Invalid refresh token');
-    }
-
-    const payload = { id: user.id, email: user.email, role: user.role };
-    const accessToken = generateAccessToken(payload);
-    const refreshToken = generateRefreshToken(payload);
-
-    return { accessToken, refreshToken };
-  },
-
-  async getMe(userId: string) {
-    const user = await prisma.users.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        role: true,
-        profileImage: true,
-        isActive: true,
-        createdAt: true,
-      },
+    // Create a new user in the database
+    const user = await tx.users.create({
+      data: userInfo,
     });
 
-    if (!user) throw new NotFoundError('User');
-    return user;
-  },
+    // Create additional employee-specific information
+    const restInfo = {
+      userId: user.id,
+      employeeId: payload.employeeId,
+      mobile: payload.mobile,
+      userName: payload.userName,
+      dob: payload.dob,
+      maritalStatus: payload.maritalStatus,
+      gender: payload.gender,
+      employeeType: payload.employeeType,
+      department: payload.department,
+      designation: payload.designation,
+      joiningDate: payload.joiningDate,
+      officeLocation: payload.officeLocation,
+      nationality: payload.nationality,
+      street: payload.street,
+      city: payload.city,
+      state: payload.state,
+      zip: payload.zip,
+      documents: payload.documents,
+    };
 
-  async changePassword(userId: string, currentPassword: string, newPassword: string) {
-    const user = await prisma.users.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundError('User');
+    // Variable to store role-specific data
+    let restData = {};
 
-    const isValid = await bcrypt.compare(currentPassword, user.password);
-    if (!isValid) throw new UnauthorizedError('Current password is incorrect');
-
-    const hashed = await bcrypt.hash(newPassword, 12);
-    await prisma.users.update({ where: { id: userId }, data: { password: hashed } });
-
-    logger.info(`Password changed for user: ${user.email}`);
-    return { message: 'Password updated successfully' };
-  },
-
-  async forgotPassword(email: string) {
-    const user = await prisma.users.findUnique({ where: { email } });
-    if (!user) {
-      // Don't reveal if email exists
-      return { message: 'If this email is registered, you will receive a password reset link' };
+    // Create role-specific record based on the user's role
+    if (user.role === "ADMIN") {
+      restData = await tx.admins.create({
+        data: restInfo,
+      });
+    } else if (user.role === "PROJECT_MANAGER") {
+      restData = await tx.projectManagers.create({
+        data: restInfo,
+      });
+    } else if (user.role === "ENGINEER") {
+      restData = await tx.engineers.create({
+        data: restInfo,
+      });
     }
-    // TODO: Generate reset token and send email
-    logger.info(`Password reset requested for: ${email}`);
-    return { message: 'If this email is registered, you will receive a password reset link' };
-  },
+
+    // Return the newly created user information along with role-specific data
+    return {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      profileImage: user?.profileImage,
+      role: user.role,
+      ...restData,
+    };
+  });
+
+  // Return the result of the transaction
+  return result;
+}
+
+/**
+ * Registers a new client by creating user records in the database.
+ * @param payload - Object containing the client's registration information.
+ * @returns An object containing the newly created user's information.
+ */
+async function clientRegistration(payload: TClientRegistration) {
+  // Hash the provided password with the specified number of salt rounds
+  const hashedPassword = await bcrypt.hash(
+    config.DEFAULT_USER_PASS!,
+    Number(config.BCRYPT_SALT_ROUNDS)
+  );
+
+  // Perform a database transaction to create user and client records
+  const result = await prisma.$transaction(async (tx: any) => {
+    // Create a user information object
+    const userInfo = {
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      email: payload.email,
+      password: hashedPassword,
+      profileImage: payload.profileImage,
+      role: payload.role,
+    };
+
+    // Create a new user in the database
+    const user = await tx.users.create({
+      data: userInfo,
+    });
+
+    // Create additional client information
+    const restInfo = {
+      userId: user.id,
+      mobile: payload.mobile,
+      street: payload.street,
+      city: payload.city,
+      state: payload.state,
+      zip: payload.zip,
+      documents: payload.documents,
+    };
+
+    // Create a new client in the database
+    const restData = await tx.clients.create({
+      data: restInfo,
+    });
+
+    // Return the newly created user information along with role-specific data
+    return {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      profileImage: user.profileImage,
+      role: user.role,
+      ...restData,
+    };
+  });
+
+  // Return the result of the transaction
+  return result;
+}
+
+/**
+ * Resets the user's password.
+ * @param userData - The user data object containing the user's details.
+ * @param payload - The payload containing the old and new passwords.
+ * @returns The updated user information.
+ */
+async function resetPassword(userData: Users, payload: TResetPassword) {
+  // Compare the provided old password with the stored password hash
+  const isOldPasswordMatch = await bcrypt.compare(
+    payload.oldPassword,
+    userData.password
+  );
+  // Throw an error if the old password does not match
+  if (!isOldPasswordMatch) throw new Error("Old password not matched.");
+
+  // Hash the new password with the configured salt rounds
+  const newHashPassword = await bcrypt.hash(
+    payload.newPassword,
+    Number(config.BCRYPT_SALT_ROUNDS)
+  );
+
+  // Update the user's password in the database and select specific fields to return
+  const result = await prisma.users.update({
+    where: {
+      id: userData.id,
+    },
+    data: {
+      password: newHashPassword,
+    },
+    select: {
+      firstName: true,
+      lastName: true,
+      email: true,
+      role: true,
+    },
+  });
+
+  // Return the result of the update operation
+  return result;
+}
+
+/**
+ * Handles forget password request.
+ * @param email - The email address of the user requesting password reset.
+ * @returns Null after sending the reset email.
+ */
+async function forgetPassword(email: string) {
+  // Find the user in the database by email
+  const isUserExisted = await prisma.users.findUniqueOrThrow({
+    where: { email },
+  });
+
+  // Throw an error if the user is not active
+  if (isUserExisted.isActive === false) throw new Error("User not active!");
+  // Throw an error if the user is deleted
+  if (isUserExisted.isDeleted === true) throw new Error("User Deleted!");
+
+  // Create a token payload with user details
+  const tokenPayload: TTokenPayload = {
+    id: isUserExisted.id,
+    firstName: isUserExisted.firstName,
+    lastName: isUserExisted.lastName,
+    email: isUserExisted.email,
+    role: isUserExisted.role,
+  };
+
+  // Generate a token for password reset
+  const forgetPasswordToken = Token.sign(
+    tokenPayload,
+    config.TOKEN.FORGOT_TOKEN_SECRET,
+    config.TOKEN.FORGOT_TOKEN_EXPIRES_TIME
+  );
+  // Create a reset link with the token
+  const baseUrl = config.CLIENT_URLS[0] || "http://localhost:3000";
+  const resetLink = `${baseUrl}/set-new-password?status=200&success=true&forgetToken=${forgetPasswordToken}`;
+
+  // Render the email template using EJS
+  const emailHtml = await ejs.renderFile(
+    path.join(__dirname, "../../views/emails/forgetPassword.ejs"),
+    { firstName: isUserExisted.firstName, resetLink }
+  );
+
+  // Send a forget password email with the reset link
+  await sandMail({
+    to: isUserExisted.email, // Send to the user's email
+    subject: "Forget Password", // Set the email subject
+    html: emailHtml, // Set the email content
+  });
+
+  return null; // Return null after sending the email
+}
+
+/**
+ * Sets a new password for the user.
+ * @param payload - The payload containing the token and new password.
+ * @returns The updated user information.
+ */
+async function setNewPassword(payload: TSetNewPassword) {
+  // Verify the provided token
+  const isTokenOk = Token.verify(
+    payload.token,
+    config.TOKEN.FORGOT_TOKEN_SECRET
+  ) as TTokenPayload;
+  // Throw an error if the token is invalid
+  if (!isTokenOk) throw new Error("Unauthorize to reset password.");
+
+  // Find the user in the database by email
+  const isUserExisted = await prisma.users.findFirstOrThrow({
+    where: {
+      email: isTokenOk.email,
+    },
+  });
+  // Throw an error if the user is not active
+  if (isUserExisted.isActive === false) throw new Error("User not active!");
+  // Throw an error if the user is deleted
+  if (isUserExisted.isDeleted === true) throw new Error("User Deleted!");
+
+  // Hash the new password with the configured salt rounds
+  const newHashPassword = await bcrypt.hash(
+    payload.newPassword,
+    Number(config.BCRYPT_SALT_ROUNDS)
+  );
+
+  // Update the user's password in the database and select specific fields to return
+  const result = await prisma.users.update({
+    where: {
+      email: isUserExisted.email,
+    },
+    data: {
+      password: newHashPassword,
+    },
+    select: {
+      firstName: true,
+      lastName: true,
+      email: true,
+      role: true,
+    },
+  });
+
+  // Return the result of the update operation
+  return result;
+}
+
+/**
+ * Retrieves the profile of a user by their email address, including role-specific data.
+ * @param email - The email address of the user.
+ * @returns An object containing user data along with role-specific information.
+ * @throws Will throw an error if the user or role-specific data is not found.
+ */
+async function profile(email: string) {
+  // Find the user in the database by email, selecting specific fields
+  const userData = await prisma.users.findUniqueOrThrow({
+    where: { email },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      profileImage: true,
+      role: true,
+      isActive: true,
+      isDeleted: true,
+    },
+  });
+
+  // Initialize an empty object to hold role-specific data
+  let restData = {};
+
+  // Fetch role-specific data based on the user's role
+  if (userData.role === "ADMIN" || userData.role === "SUPER_ADMIN") {
+    restData = await prisma.admins.findUniqueOrThrow({
+      where: { userId: userData.id },
+    });
+  } else if (userData.role === "PROJECT_MANAGER") {
+    restData = await prisma.projectManagers.findUniqueOrThrow({
+      where: { userId: userData.id },
+    });
+  } else if (userData.role === "ENGINEER") {
+    restData = await prisma.engineers.findUniqueOrThrow({
+      where: { userId: userData.id },
+    });
+  } else if (userData.role === "CLIENT") {
+    restData = await prisma.clients.findUniqueOrThrow({
+      where: { userId: userData.id },
+    });
+  }
+
+  const finalData = {
+    ...userData,
+    profileData: {
+      ...restData,
+    },
+  };
+
+  // Return the combined user data and role-specific data
+  return finalData;
+}
+
+/**
+ * Updates the active status of a user in the database.
+ * @param id - The ID of the user.
+ * @param isActive - The new active status of the user.
+ * @returns - The updated user data.
+ * @throws - If the isActive parameter is null.
+ */
+async function activeStatusUpdate(id: string, isActive: boolean) {
+  // Check if the isActive parameter is null
+  if (isActive === null) {
+    throw new Error("Data is null!");
+  }
+
+  // Update the user's active status in the database and select specific fields
+  const result = await prisma.users.update({
+    where: {
+      id,
+    },
+    data: {
+      isActive,
+    },
+    select: {
+      firstName: true,
+      lastName: true,
+      profileImage: true,
+      email: true,
+      isActive: true,
+      role: true,
+      admins: true,
+      clients: true,
+      engineers: true,
+      projectManagers: true,
+    },
+  });
+
+  // Return the updated user data
+  return result;
+}
+
+/**
+ * Soft deletes a user in the database by updating the isDeleted status.
+ * @param id - The ID of the user.
+ * @param isDeleted - The new deleted status of the user.
+ * @returns} - The updated user data.
+ * @throws - If the isDeleted parameter is null.
+ */
+async function softDeleted(id: string, isDeleted: boolean) {
+  // Check if the isDeleted parameter is null
+  if (isDeleted === null) {
+    throw new Error("Data is null!");
+  }
+
+  // Update the user's deleted status in the database and select specific fields
+  const result = await prisma.users.update({
+    where: {
+      id,
+    },
+    data: {
+      isDeleted,
+    },
+    select: {
+      firstName: true,
+      lastName: true,
+      profileImage: true,
+      email: true,
+      isActive: true,
+      isDeleted: true,
+      role: true,
+      admins: true,
+      clients: true,
+      engineers: true,
+      projectManagers: true,
+    },
+  });
+
+  // Return the updated user data
+  return result;
+}
+
+// Export the UserService object
+export const UserService = {
+  login,
+  employeeRegistration,
+  clientRegistration,
+  resetPassword,
+  forgetPassword,
+  setNewPassword,
+  profile,
+  activeStatusUpdate,
+  softDeleted,
 };

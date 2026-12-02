@@ -1,58 +1,62 @@
 import { describe, it, expect } from 'bun:test';
-import { PrismaQueryBuilder } from './PrismaQueryBuilder';
+import PrismaQueryBuilder from './PrismaQueryBuilder';
 
 describe('PrismaQueryBuilder (Bun Test)', () => {
-  it('should build empty query when no criteria provided', () => {
-    const builder = new PrismaQueryBuilder();
-    const result = builder.build();
-    expect(result).toEqual({});
+  const createMockDelegate = (records: any[] = [], total = 0) => {
+    let capturedArgs: any = null;
+    return {
+      getArgs: () => capturedArgs,
+      delegate: {
+        findMany: ((args: any) => {
+          capturedArgs = args;
+          return Promise.resolve(records);
+        }) as any,
+        count: (() => Promise.resolve(total)) as any,
+      },
+    };
+  };
+
+  it('should apply search across normal and nested relation fields', async () => {
+    const mock = createMockDelegate([], 0);
+    const qb = new PrismaQueryBuilder(mock.delegate, { searchTerm: 'Harbor' });
+    await qb.search(['projectName', 'client.city']).findMany();
+
+    expect(mock.getArgs().where).toEqual({
+      OR: [
+        { projectName: { contains: 'Harbor', mode: 'insensitive' } },
+        { client: { city: { contains: 'Harbor', mode: 'insensitive' } } },
+      ],
+    });
   });
 
-  it('should apply pagination parameters', () => {
-    const builder = new PrismaQueryBuilder();
-    const result = builder.paginate(2, 15).build();
-
-    expect(result.skip).toBe(15);
-    expect(result.take).toBe(15);
-  });
-
-  it('should apply sort parameters', () => {
-    const builder = new PrismaQueryBuilder();
-    const result = builder.sort('projectName', 'asc').build();
-
-    expect(result.orderBy).toEqual({ projectName: 'asc' });
-  });
-
-  it('should apply filter parameters and ignore undefined/empty values', () => {
-    const builder = new PrismaQueryBuilder();
-    const result = builder
-      .filter({
-        status: 'ON_GOING',
-        department: 'CIVIL',
-        emptyField: '',
-        undefinedField: undefined,
-      })
-      .build();
-
-    expect(result.where).toEqual({
+  it('should apply enum exact filters and string contains filters', async () => {
+    const mock = createMockDelegate([], 0);
+    const qb = new PrismaQueryBuilder(mock.delegate, {
       status: 'ON_GOING',
-      department: 'CIVIL',
+      city: 'Seattle',
+      page: '2',
+      limit: '10',
     });
+    await qb.filter(['status']).paginate().findMany();
+
+    expect(mock.getArgs().where).toEqual({
+      status: { equals: 'ON_GOING' },
+      city: { contains: 'Seattle', mode: 'insensitive' },
+    });
+    expect(mock.getArgs().skip).toBe(10);
+    expect(mock.getArgs().take).toBe(10);
   });
 
-  it('should apply search parameters across multiple fields', () => {
-    const builder = new PrismaQueryBuilder();
-    const result = builder
-      .search(['projectName', 'city'], 'Dhaka')
-      .build();
+  it('should calculate pagination metadata accurately', async () => {
+    const mock = createMockDelegate([], 25);
+    const qb = new PrismaQueryBuilder(mock.delegate, { page: '2', limit: '10' });
+    const meta = await qb.metaData();
 
-    expect(result.where?.OR).toBeDefined();
-    expect(result.where.OR).toHaveLength(2);
-    expect(result.where.OR[0]).toEqual({
-      projectName: { contains: 'Dhaka', mode: 'insensitive' },
-    });
-    expect(result.where.OR[1]).toEqual({
-      city: { contains: 'Dhaka', mode: 'insensitive' },
+    expect(meta).toEqual({
+      page: 2,
+      limit: 10,
+      total: 25,
+      totalPage: 3,
     });
   });
 });

@@ -1,107 +1,49 @@
-import { Router } from 'express';
-import { EngineerController } from './engineers.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { EngineerController } from "./engineers.controllers";
+import { EngineerValidation } from "./engineers.validation";
 
-export const EngineerRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Engineer
- *   description: Engineer management
- */
+// Create a new Express Router instance
+export const EngineerRoutes = Router();
 
 /**
- * @swagger
- * /engineers:
- *   get:
- *     summary: Get all engineers
- *     tags: [Engineer]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of engineers
+ * Route to get all engineer data.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-EngineerRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), EngineerController.getAll);
+EngineerRoutes.get(
+  '/all',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  EngineerController.getAll
+);
 
 /**
- * @swagger
- * /engineers/{id}:
- *   get:
- *     summary: Get engineers by ID
- *     tags: [Engineer]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Engineer details
- *       404:
- *         description: Not found
+ * Route to get single engineer data.
+ * @route GET /:id
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-EngineerRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), EngineerController.getById);
+EngineerRoutes.get(
+  '/:id',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  EngineerController.getSingle
+);
 
 /**
- * @swagger
- * /engineers:
- *   post:
- *     summary: Create engineers
- *     tags: [Engineer]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to update engineer data.
+ * @route PATCH /:userId/update
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware validateRequest - Middleware to validate the request body using the adminUpdateSchema.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-EngineerRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), EngineerController.create);
-
-/**
- * @swagger
- * /engineers/{id}:
- *   patch:
- *     summary: Update engineers
- *     tags: [Engineer]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
- */
-EngineerRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), EngineerController.update);
-
-/**
- * @swagger
- * /engineers/{id}:
- *   delete:
- *     summary: Delete engineers
- *     tags: [Engineer]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
- */
-EngineerRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), EngineerController.remove);
+EngineerRoutes.patch(
+  '/:userId/update',
+  validateRequest(EngineerValidation.engineerSchema),
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  EngineerController.updateSingle
+);

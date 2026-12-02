@@ -1,41 +1,32 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { jwtDecode } from 'jwt-decode';
+import { TUser } from "@/types";
+import { createSlice } from "@reduxjs/toolkit";
+import { jwtDecode, JwtPayload } from "jwt-decode";
 
-interface TUser {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: string;
-  profileImage?: { url: string; publicId: string } | null;
-  isActive?: boolean;
-}
-
-interface TAuthState {
-  user: TUser | null;
-  accessToken: string | null;
-}
-
-const initialState: TAuthState = {
-  user: null,
-  accessToken: null,
+type TInitialState = {
+  token: null | string;
+  user: null | TUser | JwtPayload;
 };
 
-const authSlice = createSlice({
+const initialState: TInitialState = {
+  token: null,
+  user: null
+}
+
+export const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    storeUserInfo: (state, action: PayloadAction<string>) => {
-      const decoded = jwtDecode<TUser>(action.payload);
-      state.user = decoded;
-      state.accessToken = action.payload;
+    storeUserInfo: (state, action) => {
+      const decodeUserData = jwtDecode(action.payload);
+      state.token = action.payload;
+      state.user = decodeUserData;
     },
-    clearUserInfo: (state) => {
+    removeUserInfo: (state) => {
+      state.token = null;
       state.user = null;
-      state.accessToken = null;
-    },
-  },
+    }
+  }
 });
 
-export const { storeUserInfo, clearUserInfo } = authSlice.actions;
+export const { storeUserInfo, removeUserInfo } = authSlice.actions;
 export default authSlice.reducer;

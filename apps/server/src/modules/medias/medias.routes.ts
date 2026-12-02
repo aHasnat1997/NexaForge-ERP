@@ -1,107 +1,106 @@
-import { Router } from 'express';
-import { MediaController } from './medias.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { MediaController } from "./medias.controllers";
+import { MediaValidation } from "./medias.validation";
 
-export const MediaRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Media
- *   description: Media management
- */
+export const MediaRoutes = Router();
 
 /**
- * @swagger
- * /medias:
- *   get:
- *     summary: Get all medias
- *     tags: [Media]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of medias
+ * Route to create a new media.
+ * @route POST /create
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @middleware validateRequest - Middleware to validate the request body against the mediaSchema.
+ * @returns {void}
  */
-MediaRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), MediaController.getAll);
+MediaRoutes.post(
+  "/create",
+  authGuard("SUPER_ADMIN", "ADMIN"),
+  validateRequest(MediaValidation.mediaSchema),
+  MediaController.create
+);
 
 /**
- * @swagger
- * /medias/{id}:
- *   get:
- *     summary: Get medias by ID
- *     tags: [Media]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Media details
- *       404:
- *         description: Not found
+ * Route to create a new media comment.
+ * @route POST /:id/comment
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @middleware validateRequest - Middleware to validate the request body against the commentSchema.
+ * @returns {void}
  */
-MediaRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), MediaController.getById);
+MediaRoutes.post(
+  "/:id/comment",
+  authGuard("SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "ENGINEER"),
+  validateRequest(MediaValidation.commentSchema),
+  MediaController.comment
+);
 
 /**
- * @swagger
- * /medias:
- *   post:
- *     summary: Create medias
- *     tags: [Media]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get all media.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @returns {void}
  */
-MediaRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), MediaController.create);
+MediaRoutes.get(
+  "/all",
+  authGuard("SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "ENGINEER"),
+  MediaController.getAll
+);
 
 /**
- * @swagger
- * /medias/{id}:
- *   patch:
- *     summary: Update medias
- *     tags: [Media]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to get a single media by ID.
+ * @route GET /:id
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @param {string} id - The ID of the media to retrieve.
+ * @returns {void}
  */
-MediaRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), MediaController.update);
+MediaRoutes.get(
+  "/:id",
+  authGuard("SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "ENGINEER"),
+  MediaController.getSingle
+);
 
 /**
- * @swagger
- * /medias/{id}:
- *   delete:
- *     summary: Delete medias
- *     tags: [Media]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to edit a single media by ID.
+ * @route PATCH /:id
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @param {string} id - The ID of the media to retrieve.
+ * @returns {void}
  */
-MediaRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), MediaController.remove);
+MediaRoutes.patch(
+  "/:id",
+  authGuard("SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "ENGINEER"),
+  MediaController.editOne
+);
+
+/**
+ * Route to delete a single media by ID.
+ * @route DELETE /:id
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @param {string} id - The ID of the media to retrieve.
+ * @returns {void}
+ */
+MediaRoutes.delete(
+  "/:id",
+  authGuard("SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "ENGINEER"),
+  MediaController.deleteOne
+);
+
+/**
+ * Route to delete a single media comment by ID.
+ * @route DELETE /:id/comment
+ * @access Restricted to SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN, ADMIN, PROJECT_MANAGE and ENGINEER role.
+ * @param {string} id - The ID of the media to retrieve.
+ * @returns {void}
+ */
+MediaRoutes.delete(
+  "/:id/comment",
+  authGuard("SUPER_ADMIN", "ADMIN", "PROJECT_MANAGER", "ENGINEER"),
+  MediaController.deleteComment
+);

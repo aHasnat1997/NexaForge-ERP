@@ -1,13 +1,23 @@
 'use client';
 
-import { Box, Drawer } from '@mui/material';
-import { useState } from 'react';
-import DrawerList from './DrawerList';
-import TopBar from './TopBar';
+import { Box, Drawer } from "@mui/material";
+import { useState } from "react";
+import DrawerList from "./DrawerList";
+import React from "react";
+import TopBar from "./TopBar";
 
 export default function SideDrawerTopBar({ drawerWidth }: { drawerWidth: number }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [isClosing, setIsClosing] = useState<boolean>(false);
+
+  const handleDrawerClose = () => {
+    setIsClosing(true);
+    setMobileOpen(false);
+  };
+
+  const handleDrawerTransitionEnd = () => {
+    setIsClosing(false);
+  };
 
   return (
     <Box>
@@ -19,25 +29,31 @@ export default function SideDrawerTopBar({ drawerWidth }: { drawerWidth: number 
       />
       <Box
         component="nav"
-        sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
-        aria-label="navigation menu"
+        sx={{
+          width: { sm: drawerWidth },
+          flexShrink: { sm: 0 }
+        }}
+        aria-label="mailbox folders"
       >
-        {/* Mobile */}
         <Drawer
           variant="temporary"
           open={mobileOpen}
-          onTransitionEnd={() => setIsClosing(false)}
-          onClose={() => { setIsClosing(true); setMobileOpen(false); }}
-          ModalProps={{ keepMounted: true }}
+          onTransitionEnd={handleDrawerTransitionEnd}
+          onClose={handleDrawerClose}
+          ModalProps={{
+            keepMounted: true,
+          }}
           sx={{
             display: { xs: 'block', sm: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth, border: 'none' },
+            '& .MuiDrawer-paper': {
+              boxSizing: 'border-box',
+              width: drawerWidth,
+              border: 'none'
+            }
           }}
         >
           <DrawerList />
         </Drawer>
-
-        {/* Desktop */}
         <Drawer
           variant="permanent"
           sx={{
@@ -46,9 +62,7 @@ export default function SideDrawerTopBar({ drawerWidth }: { drawerWidth: number 
               boxSizing: 'border-box',
               width: drawerWidth,
               border: 'none',
-              borderRight: '1px solid rgba(0,0,0,0.06)',
-              bgcolor: '#FFFFFF',
-            },
+            }
           }}
           open
         >
@@ -56,5 +70,6 @@ export default function SideDrawerTopBar({ drawerWidth }: { drawerWidth: number 
         </Drawer>
       </Box>
     </Box>
+
   );
-}
+};

@@ -1,19 +1,32 @@
-import { Response } from 'express';
-import { HTTPStatusCode } from './httpCode';
+import { Response } from "express";
 
-interface TSuccessResponse<T> {
-  statusCode?: number;
+// Success response type
+type THandlesResponse<T> = {
   success?: boolean;
+  statusCode?: number;
   message: string;
-  data: T;
-  meta?: { page: number; limit: number; total: number };
+  mete?: Record<string, unknown>;
+  data: T | T[] | null;
 }
 
-export const sendSuccess = <T>(res: Response, options: TSuccessResponse<T>) => {
-  res.status(options.statusCode || HTTPStatusCode.OK).json({
-    success: options.success ?? true,
-    message: options.message,
-    data: options.data,
-    ...(options.meta && { meta: options.meta }),
+/**
+ * Handle all success responses.
+ *
+ * @template T
+ * @param {Response} res - Express response object.
+ * @param {THandlesResponse<T>} data - Response data.
+ * @param {number} [statusCode=200] - HTTP status code.
+ * @returns {void}
+ */
+const successResponse = <T>(res: Response, data: THandlesResponse<T>, statusCode?: number): void => {
+  const code = statusCode || 200;
+  res.status(code).json({
+    success: true,
+    statusCode: code,
+    message: data.message,
+    mete: data.mete,
+    data: data.data
   });
-};
+}
+
+export default successResponse;

@@ -1,107 +1,49 @@
-import { Router } from 'express';
-import { ProjectManagerController } from './projectManagers.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { ProjectManagerValidation } from "./projectManagers.validation";
+import { ProjectManagerController } from "./projectManagers.controllers";
 
-export const ProjectManagerRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: ProjectManager
- *   description: ProjectManager management
- */
+// Create a new Express Router instance
+export const ProjectManagerRoutes = Router();
 
 /**
- * @swagger
- * /projectManagers:
- *   get:
- *     summary: Get all projectManagers
- *     tags: [ProjectManager]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of projectManagers
+ * Route to get all project manager data.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-ProjectManagerRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), ProjectManagerController.getAll);
+ProjectManagerRoutes.get(
+  '/all',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  ProjectManagerController.getAll
+);
 
 /**
- * @swagger
- * /projectManagers/{id}:
- *   get:
- *     summary: Get projectManagers by ID
- *     tags: [ProjectManager]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: ProjectManager details
- *       404:
- *         description: Not found
+ * Route to get single project manager data.
+ * @route GET /:id
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-ProjectManagerRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ProjectManagerController.getById);
+ProjectManagerRoutes.get(
+  '/:id',
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  ProjectManagerController.getSingle
+);
 
 /**
- * @swagger
- * /projectManagers:
- *   post:
- *     summary: Create projectManagers
- *     tags: [ProjectManager]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to update project manager data.
+ * @route PATCH /:userId/update
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware validateRequest - Middleware to validate the request body using the adminUpdateSchema.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-ProjectManagerRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), ProjectManagerController.create);
-
-/**
- * @swagger
- * /projectManagers/{id}:
- *   patch:
- *     summary: Update projectManagers
- *     tags: [ProjectManager]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
- */
-ProjectManagerRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ProjectManagerController.update);
-
-/**
- * @swagger
- * /projectManagers/{id}:
- *   delete:
- *     summary: Delete projectManagers
- *     tags: [ProjectManager]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
- */
-ProjectManagerRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ProjectManagerController.remove);
+ProjectManagerRoutes.patch(
+  '/:userId/update',
+  validateRequest(ProjectManagerValidation.projectManagerSchema),
+  authGuard('SUPER_ADMIN', 'ADMIN'),
+  ProjectManagerController.updateSingle
+);

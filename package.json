@@ -1,7 +1,7 @@
 {
   "name": "nexaforge-erp",
   "private": true,
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -10,7 +10,16 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "db:generate": "bun --filter @nexaforge/db generate",
+    "db:push": "bun --filter @nexaforge/db push",
+    "db:seed": "bun --filter @nexaforge/db seed",
+    "db:studio": "bun --filter @nexaforge/db studio",
+    "demo": "./demo.sh",
+    "docker:up": "docker compose up --build --force-recreate --remove-orphans",
+    "docker:infra": "docker compose up -d mongodb minio mailpit",
+    "docker:down": "docker compose down --rmi all --volumes --remove-orphans",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "prepare": "husky",
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/.next apps/*/dist"

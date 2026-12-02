@@ -1,42 +1,129 @@
-import prisma from '../../db';
-import { PrismaQueryBuilder } from '../../builder/PrismaQueryBuilder';
-import { NotFoundError } from '../../error/AppError';
+import { Crews } from "@prisma/client";
+import prisma from "../../db";
+import PrismaQueryBuilder from "../../builder/PrismaQueryBuilder";
 
-export const CrewServices = {
-  async getAll(page: number, limit: number, search?: string) {
-    const qb = new PrismaQueryBuilder()
-      .paginate(page, limit)
-      .sort('createdAt', 'desc');
+/**
+ * Creates a new crew record in the database.
+ * @param payload - The crew data to be created.
+ * @returns The created crew record.
+ */
+async function create(payload: Crews) {
+  // Create a new crew record in the database
+  const result = await prisma.crews.create({
+    data: {
+      fullName: payload.fullName,
+      nid: payload.nid,
+      phone: payload.phone,
+      profileImage: payload.profileImage,
+      productId: payload.productId
+    } // Pass the constructed crew information
+  });
 
-    const query = qb.build();
-    // TODO: implement full query with model-specific filters
-    const [data, total] = await Promise.all([
-      (prisma as any)['crews'].findMany(query),
-      (prisma as any)['crews'].count({ where: query.where }),
-    ]);
+  // Return the created crew record
+  return result;
+}
 
-    return { data, meta: { page, limit, total } };
-  },
+/**
+ * Retrieves all crew records based on dynamic query parameters.
+ * @param query - The query parameters for filtering, sorting, and pagination.
+ * @returns An object containing the result set and metadata.
+ */
+async function allInfo(query: Record<string, unknown>) {
+  // Create a new PrismaQueryBuilder instance to handle dynamic queries
+  const queryBuilder = new PrismaQueryBuilder(
+    {
+      findMany: (args) => prisma.crews.findMany(args), // Method to find many crews records
+      count: (args) => prisma.crews.count(args),       // Method to count crews records
+    },
+    query // Pass the query parameters to the query builder
+  );
 
-  async getById(id: string) {
-    const item = await (prisma as any)['crews'].findUnique({ where: { id } });
-    if (!item) throw new NotFoundError('Crew');
-    return item;
-  },
+  // Define searchable fields for full-text search
+  const searchTerm = ['fullName', 'phone'];
 
-  async create(data: Record<string, unknown>, user: any) {
-    return (prisma as any)['crews'].create({ data: { ...data, createdBy: user?.id } });
-  },
+  // Define the relations to include in the query result
+  const include = {
+    product: true
+  };
 
-  async update(id: string, data: Record<string, unknown>) {
-    const existing = await (prisma as any)['crews'].findUnique({ where: { id } });
-    if (!existing) throw new NotFoundError('Crew');
-    return (prisma as any)['crews'].update({ where: { id }, data });
-  },
+  // Build and execute the query dynamically using the query builder methods
+  const result = await queryBuilder
+    .search(searchTerm)         // Apply full-text search based on the specified search terms
+    .filter()                   // Apply filters based on the query parameters
+    .sort()                     // Apply sorting based on the query parameters
+    .paginate()                 // Apply pagination based on the query parameters
+    .includeRelations(include)  // Include specified relations in the result
+    .findMany();                // Execute the query to retrieve the data
 
-  async remove(id: string) {
-    const existing = await (prisma as any)['crews'].findUnique({ where: { id } });
-    if (!existing) throw new NotFoundError('Crew');
-    return (prisma as any)['crews'].delete({ where: { id } });
-  },
+  // Retrieve metadata about the query such as total count
+  const meta = await queryBuilder.metaData();
+
+  // Return the result set and metadata
+  return { result, meta };
+}
+
+/**
+ * Retrieves a single crew record by its ID.
+ * @param crewId - The ID of the crew to retrieve.
+ * @returns The crew record, including related data.
+ */
+async function singleInfo(crewId: string) {
+  // Find a single crew record by ID, throwing an error if not found
+  const result = await prisma.crews.findUniqueOrThrow({
+    where: { id: crewId }, // Filter by crew ID
+    include: {
+      product: true
+    }
+  });
+
+  // Return the found crew record
+  return result;
+}
+
+/**
+ * Updates an existing crew record with new data.
+ * @param crewId - The ID of the crew to update.
+ * @param payload - The partial crew data to update.
+ * @returns The updated crew record.
+ */
+async function updateInfo(crewId: string, payload: Partial<Crews>) {
+  // Update the crew record by ID with the provided data
+  const result = await prisma.crews.update({
+    where: { id: crewId }, // Filter by crew ID
+    data: payload // The data to update
+  });
+
+  // Return the updated crew record
+  return result;
+}
+
+/**
+ * Assign crew to product.
+ * @param productId - The ID of the crew to update.
+ * @param crewIds - The partial crew data to update.
+ * @returns The updated crew record.
+ */
+async function assign(productId: string, crewIds: string[]) {
+  // Assign the crew record by ID with the provided data
+  const result = crewIds.map(async (crewId) => await prisma.crews.update({
+    where: { id: crewId }, // Filter by crew ID
+    data: {
+      productId
+    },
+    include: {
+      product: true
+    }
+  }));
+
+  // Return the updated crew record
+  return result;
+}
+
+// Export the CrewService object containing all the service methods
+export const CrewService = {
+  create,
+  allInfo,
+  singleInfo,
+  updateInfo,
+  assign
 };

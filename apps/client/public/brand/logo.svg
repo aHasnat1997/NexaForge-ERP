@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" fill="none">
+  <rect x="4" y="8" width="48" height="48" rx="12" fill="#0F766E"/>
+  <path d="M16 44 L28 19 L40 44 L34.5 44 L28 30 L21.5 44 Z" fill="#FFFFFF"/>
+  <circle cx="28" cy="47.5" r="4" fill="#F59E0B"/>
+  <text x="64" y="34" font-family="Lexend, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#0F172A" letter-spacing="-0.5">NexaForge</text>
+  <text x="65" y="51" font-family="Lexend, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#0F766E" letter-spacing="2.2">ERP PLATFORM</text>
+</svg>

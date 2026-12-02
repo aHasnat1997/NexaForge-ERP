@@ -1,41 +1,147 @@
-import { baseApi } from '../baseApi';
+import { baseApi } from "../baseApi";
 
 const projectsApi = baseApi.injectEndpoints({
-  endpoints: (builder) => ({
-    getProjects: builder.query<
-      { success: boolean; data: unknown[]; meta?: { page: number; limit: number; total: number } },
-      { page?: number; limit?: number; search?: string }
-    >({
-      query: (params) => ({ url: '/project', params }),
-      providesTags: ['Project'],
+  endpoints: (build) => ({
+    allProjects: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/project/all',
+        params
+      }),
+      providesTags: ['projects']
     }),
-    getProject: builder.query<{ success: boolean; data: unknown }, string>({
-      query: (id) => `/project/${id}`,
-      providesTags: (_r, _e, id) => [{ type: 'Project', id }],
+
+    allEmployeeProjects: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/project/all/employee',
+        params
+      }),
+      providesTags: ['projects']
     }),
-    createProject: builder.mutation<{ success: boolean; data: unknown }, Record<string, unknown>>({
-      query: (body) => ({ url: '/project', method: 'POST', body }),
-      invalidatesTags: ['Project'],
+
+    singleProjects: build.query({
+      query: (id) => ({
+        method: 'GET',
+        url: `/project/${id}`,
+      }),
+      providesTags: ['projects']
     }),
-    updateProject: builder.mutation<
-      { success: boolean; data: unknown },
-      { id: string; data: Record<string, unknown> }
-    >({
-      query: ({ id, data }) => ({ url: `/project/${id}`, method: 'PATCH', body: data }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Project', id }],
+
+    createProjects: build.mutation({
+      query: (data) => ({
+        method: 'POST',
+        url: '/project/create',
+        data
+      }),
+      invalidatesTags: ['projects']
     }),
-    deleteProject: builder.mutation<{ success: boolean }, string>({
-      query: (id) => ({ url: `/project/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Project'],
+
+    addEngineerToProject: build.mutation({
+      query: ({ data, projectId }) => ({
+        method: 'POST',
+        url: `/project/${projectId}/add-engineer`,
+        data
+      }),
+      invalidatesTags: ['projects']
     }),
-  }),
-  overrideExisting: false,
+
+    addProductToProject: build.mutation({
+      query: ({ data, projectId }) => ({
+        method: 'POST',
+        url: `/project/${projectId}/add-product`,
+        data
+      }),
+      invalidatesTags: ['projects']
+    }),
+
+    removeEngineerFromProject: build.mutation({
+      query: ({ data, projectId }) => ({
+        method: 'POST',
+        url: `/project/${projectId}/remove-engineer`,
+        data
+      }),
+      invalidatesTags: ['projects']
+    }),
+
+    removeProductFromProject: build.mutation({
+      query: ({ data, projectId }) => ({
+        method: 'POST',
+        url: `/project/${projectId}/remove-product`,
+        data
+      }),
+      invalidatesTags: ['projects']
+    }),
+
+    updateProject: build.mutation({
+      query: ({ data, projectId }) => ({
+        method: 'PATCH',
+        url: `/project/${projectId}/update`,
+        data
+      }),
+      invalidatesTags: ['projects']
+    }),
+
+    addProjectGallery: build.mutation({
+      query: (data) => ({
+        method: 'POST',
+        url: '/project-gallery/create',
+        data
+      }),
+      invalidatesTags: ['projects', 'gallery']
+    }),
+
+    getAllProjectGallery: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/project-gallery/all',
+        params
+      }),
+      providesTags: ['projects', 'gallery']
+    }),
+
+    getSingleProjectGallery: build.query({
+      query: (id) => ({
+        method: 'GET',
+        url: `/project-gallery/${id}`
+      }),
+      providesTags: ['projects', 'gallery']
+    }),
+
+    removeProjectGallery: build.mutation({
+      query: ({ data, id }) => ({
+        method: 'DELETE',
+        url: `/project-gallery/${id}`,
+        data
+      }),
+      invalidatesTags: ['projects', 'gallery']
+    }),
+
+    addCommentToProjectGallery: build.mutation({
+      query: ({ data, id }) => ({
+        method: 'POST',
+        url: `/project-gallery/${id}/add-comment`,
+        data
+      }),
+      invalidatesTags: ['projects', 'gallery']
+    })
+  })
 });
 
 export const {
-  useGetProjectsQuery,
-  useGetProjectQuery,
-  useCreateProjectMutation,
+  useAllProjectsQuery,
+  useAllEmployeeProjectsQuery,
+  useSingleProjectsQuery,
+  useCreateProjectsMutation,
+  useAddEngineerToProjectMutation,
+  useAddProductToProjectMutation,
+  useRemoveEngineerFromProjectMutation,
+  useRemoveProductFromProjectMutation,
   useUpdateProjectMutation,
-  useDeleteProjectMutation,
+  useAddProjectGalleryMutation,
+  useGetAllProjectGalleryQuery,
+  useGetSingleProjectGalleryQuery,
+  useRemoveProjectGalleryMutation,
+  useAddCommentToProjectGalleryMutation
 } = projectsApi;
+export default projectsApi;

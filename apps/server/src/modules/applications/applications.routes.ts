@@ -1,107 +1,79 @@
-import { Router } from 'express';
-import { ApplicationController } from './applications.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { ApplicationsValidation } from "./applications.validation";
+import { ApplicationController } from "./applications.controllers";
 
-export const ApplicationRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Application
- *   description: Application management
- */
+// Create a new instance of Express Router
+export const ApplicationRoutes = Router();
 
 /**
- * @swagger
- * /applications:
- *   get:
- *     summary: Get all applications
- *     tags: [Application]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of applications
+ * Route to create a new application.
+ * @route POST /create
+ * @access Restricted to PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the crewSchema.
+ * @returns {void}
  */
-ApplicationRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), ApplicationController.getAll);
+ApplicationRoutes.post(
+  '/create',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  validateRequest(ApplicationsValidation.applicationSchema),
+  ApplicationController.create
+);
 
 /**
- * @swagger
- * /applications/{id}:
- *   get:
- *     summary: Get applications by ID
- *     tags: [Application]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Application details
- *       404:
- *         description: Not found
+ * Route to get all application.
+ * @route GET /all
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @returns {void}
  */
-ApplicationRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ApplicationController.getById);
+ApplicationRoutes.get(
+  '/all',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  ApplicationController.getAll
+);
 
 /**
- * @swagger
- * /applications:
- *   post:
- *     summary: Create applications
- *     tags: [Application]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get all application for employee.
+ * @route GET /all
+ * @access Restricted to PROJECT_MANAGER and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has PROJECT_MANAGER and ENGINEER role.
+ * @returns {void}
  */
-ApplicationRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), ApplicationController.create);
+ApplicationRoutes.get(
+  '/all/my',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  ApplicationController.getAllOfEmployee
+);
 
 /**
- * @swagger
- * /applications/{id}:
- *   patch:
- *     summary: Update applications
- *     tags: [Application]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to get a single application by ID.
+ * @route GET /:id
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @param {string} id - The ID of the crew to retrieve.
+ * @returns {void}
  */
-ApplicationRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ApplicationController.update);
+ApplicationRoutes.get(
+  '/:id',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  ApplicationController.getSingle
+);
 
 /**
- * @swagger
- * /applications/{id}:
- *   delete:
- *     summary: Delete applications
- *     tags: [Application]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to update a single application by ID.
+ * @route PATCH /:id/update
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @param {string} id - The ID of the application to update.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the update schema.
+ * @returns {void}
  */
-ApplicationRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ApplicationController.remove);
+ApplicationRoutes.patch(
+  '/:id/update/status',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(ApplicationsValidation.applicationStatusSchema),
+  ApplicationController.updateStatus
+);

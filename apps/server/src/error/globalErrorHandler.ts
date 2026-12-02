@@ -15,6 +15,7 @@ export const globalErrorHandler = (
     return res.status(err.statusCode).json({
       success: false,
       message: err.message,
+      error: { message: err.message },
     });
   }
 
@@ -23,19 +24,37 @@ export const globalErrorHandler = (
       success: false,
       message: 'Validation error',
       errors: err.errors.map((e) => ({ field: e.path.join('.'), message: e.message })),
+      error: { message: err.errors[0]?.message || 'Validation error' },
     });
   }
 
-  // Prisma duplicate key error
-  if ((err as any).code === 'P2002') {
+  if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid or expired authentication token',
+      error: { message: err.message },
+    });
+  }
+
+  const prismaCode = (err as any).code;
+  if (prismaCode === 'P2002') {
     return res.status(409).json({
       success: false,
-      message: 'A record with this value already exists',
+      message: 'A record with this unique value already exists',
+      error: { message: err.message },
+    });
+  }
+  if (prismaCode === 'P2025') {
+    return res.status(404).json({
+      success: false,
+      message: 'Requested record was not found',
+      error: { message: err.message },
     });
   }
 
-  return res.status(500).json({
+  return res.status(400).json({
     success: false,
-    message: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
+    message: err.message || 'An error occurred while processing the request',
+    error: { message: err.message },
   });
 };

@@ -1,107 +1,79 @@
-import { Router } from 'express';
-import { RequestProductsController } from './requestProducts.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { RequestProductsValidation } from "./requestProducts.validation";
+import { RequestProductController } from "./requestProducts.controllers";
 
-export const RequestProductsRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: RequestProducts
- *   description: RequestProducts management
- */
+// Create a new instance of Express Router
+export const RequestProductsRoutes = Router();
 
 /**
- * @swagger
- * /requestProducts:
- *   get:
- *     summary: Get all requestProducts
- *     tags: [RequestProducts]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of requestProducts
+ * Route to create a new requestProduct.
+ * @route POST /create
+ * @access Restricted to PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the requestProductSchema.
+ * @returns {void}
  */
-RequestProductsRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), RequestProductsController.getAll);
+RequestProductsRoutes.post(
+  '/create',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  validateRequest(RequestProductsValidation.requestProductsSchema),
+  RequestProductController.create
+);
 
 /**
- * @swagger
- * /requestProducts/{id}:
- *   get:
- *     summary: Get requestProducts by ID
- *     tags: [RequestProducts]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: RequestProducts details
- *       404:
- *         description: Not found
+ * Route to get all requestProduct.
+ * @route GET /all
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @returns {void}
  */
-RequestProductsRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), RequestProductsController.getById);
+RequestProductsRoutes.get(
+  '/all',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  RequestProductController.getAll
+);
 
 /**
- * @swagger
- * /requestProducts:
- *   post:
- *     summary: Create requestProducts
- *     tags: [RequestProducts]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get all requestProduct for employee.
+ * @route GET /all
+ * @access Restricted to PROJECT_MANAGER and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has PROJECT_MANAGER and ENGINEER role.
+ * @returns {void}
  */
-RequestProductsRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), RequestProductsController.create);
+RequestProductsRoutes.get(
+  '/all/my',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  RequestProductController.getAllOfEmployee
+);
 
 /**
- * @swagger
- * /requestProducts/{id}:
- *   patch:
- *     summary: Update requestProducts
- *     tags: [RequestProducts]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to get a single requestProduct by ID.
+ * @route GET /:id
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @param {string} id - The ID of the requestProduct to retrieve.
+ * @returns {void}
  */
-RequestProductsRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), RequestProductsController.update);
+RequestProductsRoutes.get(
+  '/:id',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  RequestProductController.getSingle
+);
 
 /**
- * @swagger
- * /requestProducts/{id}:
- *   delete:
- *     summary: Delete requestProducts
- *     tags: [RequestProducts]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to update a single requestProduct by ID.
+ * @route PATCH /:id/update
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @param {string} id - The ID of the requestProduct to update.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the update schema.
+ * @returns {void}
  */
-RequestProductsRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), RequestProductsController.remove);
+RequestProductsRoutes.patch(
+  '/:id/update/status',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(RequestProductsValidation.requestProductsStatusSchema),
+  RequestProductController.updateStatus
+);

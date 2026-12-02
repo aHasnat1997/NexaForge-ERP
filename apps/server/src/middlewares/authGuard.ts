@@ -1,28 +1,77 @@
-import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../utils/token';
-import { UnauthorizedError, ForbiddenError } from '../error/AppError';
+import { NextFunction, Request, RequestHandler, Response } from 'express';
+import { Token } from '../utils/token';
+import config from '../config';
+import { UserRole } from '@prisma/client';
+import { TTokenPayload } from '../types/token.type';
+import prisma from '../db';
+import { ForbiddenError, UnauthorizedError } from '../error/AppError';
 
+/**
+ * Role-based authentication & authorization middleware.
+ * Supports both raw JWT tokens and standard "Bearer <token>" headers.
+ */
 export const authGuard =
-  (...roles: string[]) =>
-  (req: Request, _res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return next(new UnauthorizedError('Authentication token required'));
-    }
-
-    const token = authHeader.split(' ')[1];
-
+  (...accessTo: UserRole[]): RequestHandler =>
+  async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
-      const decoded = verifyAccessToken(token);
-      (req as any).user = decoded;
-
-      if (roles.length > 0 && !roles.includes(decoded.role)) {
-        return next(new ForbiddenError('You do not have permission to access this resource'));
+      const authHeader = req.headers.authorization;
+      if (!authHeader) {
+        throw new UnauthorizedError('Unauthorized access: missing authorization token.');
       }
 
+      const token = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : authHeader.trim();
+
+      const userTokenDecode = Token.verify(
+        token,
+        config.TOKEN.ACCESS_TOKEN_SECRET
+      ) as TTokenPayload;
+
+      const isUserExisted = await prisma.users.findFirst({
+        where: {
+          email: userTokenDecode.email,
+          isActive: true,
+          isDeleted: false,
+        },
+        include: {
+          admins: true,
+          projectManagers: true,
+          engineers: true,
+          clients: true,
+        },
+      });
+
+      if (!isUserExisted) {
+        throw new UnauthorizedError('User account not found or inactive.');
+      }
+
+      if (accessTo.length > 0 && !accessTo.includes(isUserExisted.role)) {
+        throw new ForbiddenError('You do not have permission to access this resource.');
+      }
+
+      const { admins, projectManagers, engineers, clients, ...rest } = isUserExisted;
+      let restData: Record<string, unknown> = {};
+
+      if (admins) {
+        restData = { ...admins };
+      } else if (projectManagers) {
+        restData = { ...projectManagers };
+      } else if (engineers) {
+        restData = { ...engineers };
+      } else if (clients) {
+        restData = { ...clients };
+      }
+
+      req.user = {
+        ...rest,
+        profile: {
+          ...restData,
+        },
+      };
+
       next();
-    } catch {
-      next(new UnauthorizedError('Invalid or expired token'));
+    } catch (error) {
+      next(error);
     }
   };

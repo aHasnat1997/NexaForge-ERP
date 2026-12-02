@@ -1,267 +1,239 @@
 'use client';
 
 import {
-  Box, Button, Card, CardContent, Grid2, IconButton, Stack, Typography, Chip,
-  Table, TableBody, TableCell, TableHead, TableRow, Avatar,
+  Box,
+  Button,
+  Chip,
+  Grid2,
+  IconButton,
+  Skeleton,
+  Stack,
+  Typography,
 } from '@mui/material';
-import GroupIcon from '@mui/icons-material/Group';
-import ArticleIcon from '@mui/icons-material/Article';
-import AssignmentIcon from '@mui/icons-material/Assignment';
-import ConstructionIcon from '@mui/icons-material/Construction';
+import Link from 'next/link';
+import EmployeesIcon from '@/assets/icons/all-employees.svg';
+import ApplicationIcon from '@/assets/icons/application.svg';
+import RequisitionIcon from '@/assets/icons/requisition.svg';
+import ProductIcon from '@/assets/icons/product.svg';
+import CalendarIcon from '@/assets/icons/calendar-01.svg';
 import AddIcon from '@mui/icons-material/Add';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-
-const stats = [
-  {
-    icon: <GroupIcon />,
-    title: 'Total Employees',
-    count: 412,
-    progress: '+12',
-    lastUpdate: 'July 16, 2023',
-    color: '#0F766E',
-    bgColor: '#F0FDF9',
-  },
-  {
-    icon: <ArticleIcon />,
-    title: 'Applications',
-    count: 1050,
-    progress: '+5',
-    lastUpdate: 'July 14, 2023',
-    color: '#7C3AED',
-    bgColor: '#F5F3FF',
-  },
-  {
-    icon: <AssignmentIcon />,
-    title: 'Requisitions',
-    count: 17,
-    progress: '-8',
-    lastUpdate: 'July 14, 2023',
-    color: '#D97706',
-    bgColor: '#FFFBEB',
-  },
-  {
-    icon: <ConstructionIcon />,
-    title: 'Equipment',
-    count: 200,
-    progress: '+10',
-    lastUpdate: 'July 10, 2023',
-    color: '#0369A1',
-    bgColor: '#F0F9FF',
-  },
-];
-
-const ongoingClients = [
-  { client: 'Lucinda Grady', project: 'Harbor Point Marina', status: 'APPROVED', avatar: 'LG' },
-  { client: 'Neil Borer', project: 'Mountain Peak Villas', status: 'IN_PROGRESS', avatar: 'NB' },
-  { client: 'Sarah Chen', project: 'Riverside Complex', status: 'PENDING', avatar: 'SC' },
-];
-
-const activeProjects = [
-  { projectName: 'Padma Railway Link', manager: 'Md. Anowar Haque', products: 7, dueDate: '2016–Ongoing', status: 'ON_TIME' },
-  { projectName: 'BSMRBC', manager: 'Md. Sabbir Hossain', products: 23, dueDate: '2020–Ongoing', status: 'ON_TIME' },
-  { projectName: 'Dhaka Elevated Expressway', manager: 'Md. Safiqul Islam', products: 15, dueDate: '2019–Ongoing', status: 'DELAYED' },
-];
-
-const scheduleItems = [
-  { title: 'Sarkar Textile & Apparel', desc: 'Meeting with Client', time: '09:30', day: 'Thursday, 06 July 2024' },
-  { title: 'Sarkar Alliance', desc: 'Visit Railway Project', time: '12:00', day: 'Thursday, 06 July 2024' },
-  { title: 'Project Manager', desc: 'Project Work Review', time: '09:30', day: 'Friday, 07 July 2024' },
-];
-
-const statusColorMap: Record<string, 'success' | 'warning' | 'error' | 'default'> = {
-  APPROVED: 'success',
-  ON_TIME: 'success',
-  IN_PROGRESS: 'warning',
-  PENDING: 'warning',
-  DELAYED: 'error',
-  REJECTED: 'error',
-};
-
-const scheduleByDay = scheduleItems.reduce(
-  (acc, item) => {
-    if (!acc[item.day]) acc[item.day] = [];
-    acc[item.day].push(item);
-    return acc;
-  },
-  {} as Record<string, typeof scheduleItems>
-);
+import NFDataTable from '../../components/ui/NFDataTable';
+import { useAdminDashboardQuery } from '@/redux/api/endpoints/dashboardsApi';
+import dayjs from 'dayjs';
 
 export default function AdminDashboard() {
+  const { data: dashboardRes, isLoading } = useAdminDashboardQuery(undefined);
+  const dashboard = dashboardRes?.data;
+
+  const todayStr = dayjs().format('MMMM D, YYYY');
+
+  const statisticsData = [
+    {
+      icon: <EmployeesIcon />,
+      title: 'Total Employees',
+      count: dashboard?.totalEmployees ?? 0,
+      lastUpdateDate: todayStr,
+      progress: '+ 100%',
+    },
+    {
+      icon: <ApplicationIcon />,
+      title: 'Applications',
+      count: dashboard?.totalApplications ?? 0,
+      lastUpdateDate: todayStr,
+      progress: `${(dashboard?.applicationChange ?? 0) >= 0 ? '+ ' : ''}${dashboard?.applicationChange ?? 0}`,
+    },
+    {
+      icon: <RequisitionIcon />,
+      title: 'Requisitions',
+      count: dashboard?.totalRequisitions ?? 0,
+      lastUpdateDate: todayStr,
+      progress: `${(dashboard?.requisitionChange ?? 0) >= 0 ? '+ ' : ''}${dashboard?.requisitionChange ?? 0}`,
+    },
+    {
+      icon: <ProductIcon />,
+      title: 'All Equipment',
+      count: dashboard?.totalProducts ?? 0,
+      lastUpdateDate: todayStr,
+      progress: `${(dashboard?.productChange ?? 0) >= 0 ? '+ ' : ''}${dashboard?.productChange ?? 0}`,
+    },
+  ];
+
+  const ongoingClientData = (dashboard?.ongoingClients || []).map((c: any) => ({
+    client: `${c?.user?.firstName || ''} ${c?.user?.lastName || ''}`.trim() || 'Enterprise Client',
+    project: c?.projects?.[0]?.projectName || 'Retainer Account',
+    status: c?.projects?.[0]?.status?.replace(/_/g, ' ') || 'ACTIVE',
+  }));
+
+  const activeProjectData = (dashboard?.activeProjects || []).map((p: any) => ({
+    projectName: p?.projectName || 'Untitled Project',
+    projectManager: p?.projectManager?.user
+      ? `${p.projectManager.user.firstName} ${p.projectManager.user.lastName}`
+      : 'Unassigned',
+    productCount: p?._count?.products ?? 0,
+    dueDate: p?.estimatedEndDate ? dayjs(p.estimatedEndDate).format('MMM DD, YYYY') : 'Ongoing',
+    status: (p?.status || 'In_Process').replace(/_/g, ' '),
+  }));
+
+  const schedulesByDate: Record<
+    string,
+    Array<{ title: string; note: string; startTime: string; endTime: string }>
+  > = {};
+  for (const item of dashboard?.adminSchedule || []) {
+    const dayKey = dayjs(item.startDate).format('dddd, DD MMMM YYYY');
+    if (!schedulesByDate[dayKey]) schedulesByDate[dayKey] = [];
+    schedulesByDate[dayKey].push({
+      title: item.title,
+      note: item.note,
+      startTime: dayjs(item.startDate).format('HH:mm'),
+      endTime: dayjs(item.endDate).format('HH:mm'),
+    });
+  }
+
   return (
     <Box>
-      {/* Header */}
-      <Stack justifyContent="space-between" alignItems="flex-start" mb={3}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>
-            Dashboard
-          </Typography>
-          <Typography color="text.secondary" fontSize="0.875rem">
-            Welcome back! Here&apos;s what&apos;s happening today.
-          </Typography>
-        </Box>
-        <Button startIcon={<AddIcon />} sx={{ borderRadius: '0.75rem' }}>
-          New Project
-        </Button>
-      </Stack>
-
-      {/* Main layout: left 65% + right 35% */}
-      <Stack gap="1.5rem">
-        <Box width="65%">
-          {/* Stat cards */}
+      <Stack gap="1.5rem" flexDirection={{ xs: 'column', lg: 'row' }}>
+        <Box width={{ xs: '100%', lg: '65%' }}>
           <Grid2 container spacing="1.5rem">
-            {stats.map((stat, i) => (
-              <Grid2 size={6} key={i}>
-                <Card>
-                  <CardContent sx={{ p: '1.25rem !important' }}>
-                    <Stack gap="0.75rem" mb={1} alignItems="center">
-                      <Box
-                        sx={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: '0.75rem',
-                          bgcolor: stat.bgColor,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: stat.color,
-                        }}
-                      >
-                        {stat.icon}
-                      </Box>
-                      <Typography fontSize="0.875rem" color="text.secondary" fontWeight={500}>
-                        {stat.title}
-                      </Typography>
-                    </Stack>
-                    <Stack justifyContent="space-between" alignItems="baseline" my={1}>
-                      <Typography fontSize="2rem" fontWeight={700} lineHeight={1}>
-                        {stat.count.toLocaleString()}
-                      </Typography>
-                      <Chip
-                        icon={
-                          stat.progress.startsWith('+') ? (
-                            <TrendingUpIcon fontSize="small" />
-                          ) : (
-                            <TrendingDownIcon fontSize="small" />
-                          )
-                        }
-                        label={`${stat.progress}%`}
-                        color={stat.progress.startsWith('+') ? 'success' : 'error'}
-                        size="small"
-                        sx={{ fontSize: '0.7rem', fontWeight: 600 }}
-                      />
-                    </Stack>
-                    <Typography color="text.secondary" fontSize="0.75rem">
-                      Updated: {stat.lastUpdate}
+            {statisticsData.map((data, i) => (
+              <Grid2
+                size={{ xs: 12, sm: 6 }}
+                key={i}
+                sx={{
+                  border: '.5px solid',
+                  borderColor: 'grey.400',
+                  borderRadius: '1rem',
+                  overflow: 'hidden',
+                  padding: '1.25rem',
+                  bgcolor: 'background.paper',
+                }}
+              >
+                <Stack gap="0.75rem" alignItems="center">
+                  <Box color="primary.main">{data.icon}</Box>
+                  <Typography fontWeight={500}>{data.title}</Typography>
+                </Stack>
+                <Stack justifyContent="space-between" alignItems="baseline" my=".75rem">
+                  {isLoading ? (
+                    <Skeleton width={64} height={44} />
+                  ) : (
+                    <Typography fontSize="2rem" fontWeight={700}>
+                      {data.count}
                     </Typography>
-                  </CardContent>
-                </Card>
+                  )}
+                  <Chip
+                    label={data.progress}
+                    size="small"
+                    color={data.progress.startsWith('-') ? 'warning' : 'success'}
+                    sx={{ fontWeight: 600 }}
+                  />
+                </Stack>
+                <Typography fontSize="0.8rem" color="text.secondary">
+                  Updated: {data.lastUpdateDate}
+                </Typography>
               </Grid2>
             ))}
           </Grid2>
 
-          {/* Ongoing clients */}
-          <Card sx={{ mt: '1.5rem' }}>
-            <CardContent>
-              <Stack justifyContent="space-between" mb={2}>
-                <Typography fontSize="1.125rem" fontWeight={700}>
-                  Ongoing Clients
-                </Typography>
-                <Button variant="outlined" size="small" sx={{ borderRadius: '0.5rem' }}>
-                  View All
-                </Button>
-              </Stack>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    {['Client', 'Project', 'Status'].map((h) => (
-                      <TableCell
-                        key={h}
-                        sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'text.secondary' }}
-                      >
-                        {h}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {ongoingClients.map((row, i) => (
-                    <TableRow key={i} hover>
-                      <TableCell>
-                        <Stack gap={1} alignItems="center">
-                          <Avatar
-                            sx={{ width: 28, height: 28, fontSize: '0.7rem', bgcolor: 'primary.main' }}
-                          >
-                            {row.avatar}
-                          </Avatar>
-                          <Typography fontSize="0.875rem">{row.client}</Typography>
-                        </Stack>
-                      </TableCell>
-                      <TableCell>
-                        <Typography fontSize="0.875rem">{row.project}</Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={row.status.replace(/_/g, ' ')}
-                          color={statusColorMap[row.status] || 'default'}
-                          size="small"
-                          sx={{ fontSize: '0.7rem', fontWeight: 600 }}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <Box
+            mt="1.5rem"
+            sx={{
+              border: '.5px solid',
+              borderColor: 'grey.400',
+              borderRadius: '1rem',
+              overflow: 'hidden',
+              padding: '1.25rem',
+              bgcolor: 'background.paper',
+            }}
+          >
+            <Stack justifyContent="space-between" alignItems="center" mb="1rem">
+              <Typography fontSize="1.25rem" fontWeight={700}>
+                Ongoing Clients
+              </Typography>
+              <Link href="/dashboard/admin/all-clients">
+                <Button variant="outlined">View All</Button>
+              </Link>
+            </Stack>
+            {isLoading ? (
+              <Skeleton variant="rectangular" height={140} />
+            ) : (
+              <NFDataTable
+                data={ongoingClientData}
+                columns={[
+                  { label: 'Client', field: 'client' },
+                  { label: 'Active Project', field: 'project' },
+                  { label: 'Status', field: 'status' },
+                ]}
+              />
+            )}
+          </Box>
         </Box>
 
-        {/* Schedule sidebar */}
-        <Card sx={{ width: '35%', height: 'fit-content' }}>
-          <CardContent>
-            <Stack justifyContent="space-between" mb={2}>
-              <Typography fontSize="1.125rem" fontWeight={700}>
-                My Schedule
-              </Typography>
-              <IconButton
-                size="small"
-                color="primary"
-                sx={{ border: '1px solid', borderColor: 'primary.main' }}
-              >
-                <AddIcon fontSize="small" />
+        <Box
+          width={{ xs: '100%', lg: '35%' }}
+          sx={{
+            border: '.5px solid',
+            borderColor: 'grey.400',
+            borderRadius: '1rem',
+            overflow: 'hidden',
+            padding: '1.25rem',
+            bgcolor: 'background.paper',
+          }}
+        >
+          <Stack justifyContent="space-between" alignItems="center" mb="1.5rem">
+            <Typography fontSize="1.25rem" fontWeight={700}>
+              Executive Schedule
+            </Typography>
+            <Stack alignItems="center" gap="0.5rem">
+              <Link href="/dashboard/admin/all-projects/add-new-project">
+                <IconButton color="primary" size="small" aria-label="Add project">
+                  <AddIcon />
+                </IconButton>
+              </Link>
+              <IconButton color="primary" size="small" aria-label="Schedule calendar">
+                <CalendarIcon />
               </IconButton>
             </Stack>
+          </Stack>
 
-            <Stack flexDirection="column" gap={3}>
-              {Object.entries(scheduleByDay).map(([day, items]) => (
-                <Box key={day}>
-                  <Typography
-                    fontSize="0.72rem"
-                    color="text.secondary"
-                    fontWeight={500}
-                    mb={1.5}
-                    textTransform="uppercase"
-                    letterSpacing="0.05em"
-                  >
-                    {day}
+          {isLoading ? (
+            <Stack direction="column" gap={2}>
+              <Skeleton height={60} />
+              <Skeleton height={60} />
+              <Skeleton height={60} />
+            </Stack>
+          ) : Object.keys(schedulesByDate).length === 0 ? (
+            <Typography color="text.secondary" fontSize="0.9rem">
+              No upcoming schedule items.
+            </Typography>
+          ) : (
+            <Stack gap="1.75rem" direction="column">
+              {Object.entries(schedulesByDate).map(([dateLabel, items]) => (
+                <Box key={dateLabel}>
+                  <Typography fontSize="0.82rem" fontWeight={600} color="text.secondary">
+                    {dateLabel}
                   </Typography>
-                  <Stack flexDirection="column" gap={1.5}>
-                    {items.map((item, j) => (
-                      <Stack key={j} gap={2} alignItems="flex-start">
+                  <Stack gap="1rem" direction="column" mt="0.75rem">
+                    {items.map((schedule, j) => (
+                      <Stack key={j} gap="1rem" alignItems="flex-start">
                         <Typography
-                          fontSize="0.875rem"
+                          fontSize="1rem"
                           fontWeight={700}
                           color="primary.main"
-                          sx={{ minWidth: 44 }}
+                          minWidth={52}
                         >
-                          {item.time}
+                          {schedule.startTime}
                         </Typography>
-                        <Box sx={{ flex: 1, pl: 1.5, borderLeft: '2px solid', borderColor: 'primary.main' }}>
-                          <Typography fontSize="0.8rem" fontWeight={600}>
-                            {item.title}
+                        <Box
+                          sx={{
+                            borderLeft: '2px solid',
+                            borderColor: 'primary.main',
+                            pl: '0.75rem',
+                          }}
+                        >
+                          <Typography fontSize="0.92rem" fontWeight={600}>
+                            {schedule.title}
                           </Typography>
-                          <Typography fontSize="0.75rem" color="text.secondary">
-                            {item.desc}
+                          <Typography fontSize="0.8rem" color="text.secondary">
+                            {schedule.note}
                           </Typography>
                         </Box>
                       </Stack>
@@ -270,78 +242,44 @@ export default function AdminDashboard() {
                 </Box>
               ))}
             </Stack>
-          </CardContent>
-        </Card>
+          )}
+        </Box>
       </Stack>
 
-      {/* Active projects */}
-      <Card sx={{ mt: '1.5rem' }}>
-        <CardContent>
-          <Stack justifyContent="space-between" mb={2}>
-            <Typography fontSize="1.125rem" fontWeight={700}>
-              Active Projects
-            </Typography>
-            <Button variant="outlined" size="small" sx={{ borderRadius: '0.5rem' }}>
-              View All
-            </Button>
-          </Stack>
-          <Table>
-            <TableHead>
-              <TableRow>
-                {['Project Name', 'Project Lead', 'Equipment', 'Duration', 'Status'].map((h) => (
-                  <TableCell
-                    key={h}
-                    sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'text.secondary' }}
-                  >
-                    {h}
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {activeProjects.map((p, i) => (
-                <TableRow key={i} hover sx={{ cursor: 'pointer' }}>
-                  <TableCell>
-                    <Stack gap={1} alignItems="center">
-                      <Box
-                        sx={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          bgcolor: 'primary.main',
-                          flexShrink: 0,
-                        }}
-                      />
-                      <Typography fontSize="0.875rem" fontWeight={500}>
-                        {p.projectName}
-                      </Typography>
-                    </Stack>
-                  </TableCell>
-                  <TableCell>
-                    <Typography fontSize="0.875rem">{p.manager}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography fontSize="0.875rem" fontWeight={600}>
-                      {p.products}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography fontSize="0.875rem">{p.dueDate}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={p.status.replace(/_/g, ' ')}
-                      color={statusColorMap[p.status] || 'default'}
-                      size="small"
-                      sx={{ fontSize: '0.7rem', fontWeight: 600 }}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <Box
+        mt="1.5rem"
+        sx={{
+          border: '.5px solid',
+          borderColor: 'grey.400',
+          borderRadius: '1rem',
+          overflow: 'hidden',
+          padding: '1.25rem',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Stack justifyContent="space-between" alignItems="center" mb="1rem">
+          <Typography fontSize="1.25rem" fontWeight={700}>
+            Active Projects
+          </Typography>
+          <Link href="/dashboard/admin/all-projects">
+            <Button variant="outlined">View All</Button>
+          </Link>
+        </Stack>
+        {isLoading ? (
+          <Skeleton variant="rectangular" height={180} />
+        ) : (
+          <NFDataTable
+            data={activeProjectData}
+            columns={[
+              { label: 'Project Name', field: 'projectName' },
+              { label: 'Project Lead', field: 'projectManager' },
+              { label: 'Assigned Equipment', field: 'productCount' },
+              { label: 'Target Completion', field: 'dueDate' },
+              { label: 'Status', field: 'status' },
+            ]}
+          />
+        )}
+      </Box>
     </Box>
   );
 }

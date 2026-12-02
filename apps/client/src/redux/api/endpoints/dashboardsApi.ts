@@ -1,13 +1,39 @@
-import { baseApi } from '../baseApi';
+import { baseApi } from "../baseApi";
 
-const dashboardApi = baseApi.injectEndpoints({
-  endpoints: (builder) => ({
-    getDashboardStats: builder.query<{ success: boolean; data: unknown }, void>({
-      query: () => '/dashboard/stats',
-      providesTags: ['Dashboard'],
+const dashboardsApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    adminDashboard: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/dashboard/admin',
+        params
+      }),
+      providesTags: ['dashboards']
     }),
-  }),
-  overrideExisting: false,
+
+    projectManagerDashboard: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/dashboard/project-manager',
+        params
+      }),
+      providesTags: ['dashboards']
+    }),
+
+    engineerDashboard: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/dashboard/engineer',
+        params
+      }),
+      providesTags: ['dashboards']
+    }),
+  })
 });
 
-export const { useGetDashboardStatsQuery } = dashboardApi;
+export const {
+  useAdminDashboardQuery,
+  useProjectManagerDashboardQuery,
+  useEngineerDashboardQuery
+} = dashboardsApi;
+export default dashboardsApi;

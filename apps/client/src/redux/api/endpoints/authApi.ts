@@ -1,33 +1,49 @@
-import { baseApi } from '../baseApi';
+import { baseApi } from "../baseApi";
 
-const authApi = baseApi.injectEndpoints({
-  endpoints: (builder) => ({
-    login: builder.mutation<
-      { success: boolean; data: { accessToken: string; user: Record<string, unknown> } },
-      { email: string; password: string }
-    >({
-      query: (body) => ({ url: '/user/login', method: 'POST', body }),
+export const authApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    userLogin: build.mutation({
+      query: data => {
+        return {
+          url: '/user/login',
+          method: 'POST',
+          credentials: 'include',
+          data: data
+        }
+      },
+      invalidatesTags: ['auth']
     }),
-    getMe: builder.query<{ success: boolean; data: Record<string, unknown> }, void>({
-      query: () => '/user/me',
-      providesTags: ['User'],
+
+    userLogout: build.mutation({
+      query: () => ({
+        url: '/user/logout',
+        method: 'POST',
+        credentials: 'include',
+      }),
+      invalidatesTags: ['auth']
     }),
-    changePassword: builder.mutation<
-      { success: boolean; message: string },
-      { currentPassword: string; newPassword: string }
-    >({
-      query: (body) => ({ url: '/user/change-password', method: 'PATCH', body }),
+
+    loggedInUserInfo: build.query({
+      query: () => ({
+        method: 'GET',
+        url: '/user/profile/me'
+      }),
+      providesTags: ['auth']
     }),
-    forgotPassword: builder.mutation<{ success: boolean; message: string }, { email: string }>({
-      query: (body) => ({ url: '/user/forgot-password', method: 'POST', body }),
-    }),
+
+    resetPassword: build.mutation({
+      query: (data: { oldPassword: string; newPassword: string }) => ({
+        method: 'POST',
+        url: '/user/password/reset',
+        data
+      })
+    })
   }),
-  overrideExisting: false,
 });
 
 export const {
-  useLoginMutation,
-  useGetMeQuery,
-  useChangePasswordMutation,
-  useForgotPasswordMutation,
+  useUserLoginMutation,
+  useUserLogoutMutation,
+  useLoggedInUserInfoQuery,
+  useResetPasswordMutation,
 } = authApi;

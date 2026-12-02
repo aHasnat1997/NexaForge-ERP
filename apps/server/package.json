@@ -1,25 +1,27 @@
 {
   "name": "@nexaforge/server",
   "version": "1.0.0",
-  "description": "NexaForge ERP — REST API server powered by Bun, Express, and Prisma.",
+  "description": "NexaForge ERP — REST API server powered by Bun, Express, Prisma, and MinIO.",
   "author": "A.Hasnat",
   "license": "MIT",
   "main": "dist/server.js",
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "build": "tsc",
-    "start": "bun dist/server.js",
-    "test": "bun test",
+    "start": "bun src/server.ts",
+    "test": "bun test src",
     "postinstall": "bun --filter @nexaforge/db generate",
     "db:seed": "bun --filter @nexaforge/db seed",
-    "lint": "eslint src --ext .ts"
+    "lint": "eslint src --ext .ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
+    "@nexaforge/api-docs": "*",
     "@nexaforge/db": "*",
     "@prisma/client": "^6.19.3",
     "axios": "^1.7.2",
     "bcrypt": "^5.1.1",
-    "cloudinary": "^2.2.0",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -48,6 +50,8 @@
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.7",
     "@types/uuid": "^10.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
     "eslint": "^8.57.0",
     "prisma": "^6.19.3",
     "typescript": "^5.5.2"

@@ -3,7 +3,7 @@ import { HTTPStatusCode } from './httpCode';
 
 describe('HTTPStatusCode Enum (Bun Test)', () => {
   it('should match standard HTTP status codes', () => {
-    expect(HTTPStatusCode.OK).toBe(200);
+    expect(HTTPStatusCode.Ok).toBe(200);
     expect(HTTPStatusCode.Created).toBe(201);
     expect(HTTPStatusCode.NoContent).toBe(204);
     expect(HTTPStatusCode.BadRequest).toBe(400);

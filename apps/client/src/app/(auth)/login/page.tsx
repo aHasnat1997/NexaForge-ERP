@@ -1,104 +1,115 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { useForm, SubmitHandler, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { signIn, getSession } from 'next-auth/react';
-import { useAppDispatch } from '@/redux/hooks';
-import { storeUserInfo } from '@/redux/slices/authSlice';
+import assets from '@/assets';
+import {
+  Form,
+  FormInput,
+  FormField,
+  FormItem,
+  FormMessage,
+  FormInputPassword,
+} from '@/components/form';
 import {
   Box,
   Button,
   Checkbox,
+  Chip,
   FormControlLabel,
   Stack,
   Typography,
   Alert,
-  TextField,
-  InputAdornment,
-  IconButton,
-  CircularProgress,
   Divider,
 } from '@mui/material';
-import EmailIcon from '@mui/icons-material/Email';
-import LockIcon from '@mui/icons-material/Lock';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Controller, SubmitHandler, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { signIn, getSession } from 'next-auth/react';
+import { useState } from 'react';
+import { useAppDispatch } from '@/redux/hooks';
+import { storeUserInfo } from '@/redux/slices/authSlice';
 
-const loginSchema = z.object({
-  email: z.string().email({ message: 'Enter a valid email address' }),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+const userZodSchema = z.object({
+  email: z.string().email({ message: 'Please enter a valid email address' }),
+  password: z.string().min(8, 'Minimum 8 characters required.'),
   remember: z.boolean(),
 });
 
-type FormValues = z.infer<typeof loginSchema>;
+type FormValues = z.infer<typeof userZodSchema>;
 
-// NexaForge brand icon
-function NexaForgeLogo({ size = 40 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 40 40" width={size} height={size} xmlns="http://www.w3.org/2000/svg">
-      <rect width="40" height="40" rx="10" fill="#0F766E" />
-      <path d="M8 30 L20 10 L32 30 L27 30 L20 17 L13 30 Z" fill="white" />
-      <circle cx="20" cy="33" r="3.5" fill="#F59E0B" />
-    </svg>
-  );
-}
+const DEMO_ACCOUNTS = [
+  { label: 'Super Admin', email: 'superadmin@nexaforge.io', role: 'CEO' },
+  { label: 'Admin', email: 'admin@nexaforge.io', role: 'Finance Mgr' },
+  { label: 'Project Manager', email: 'pm@nexaforge.io', role: 'Civil PM' },
+  { label: 'Engineer', email: 'engineer@nexaforge.io', role: 'Site Eng' },
+];
 
 export default function LoginPage() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  const dispatch = useAppDispatch();
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    formState: { errors },
-  } = useForm<FormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '', remember: false },
+  const methods = useForm<FormValues>({
+    resolver: zodResolver(userZodSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+      remember: false,
+    },
   });
 
-  const onSubmit: SubmitHandler<FormValues> = async (values) => {
+  const fillDemoAccount = (email: string) => {
+    methods.setValue('email', email, { shouldValidate: true });
+    methods.setValue('password', 'NexaForge@123', { shouldValidate: true });
+    setError(null);
+  };
+
+  const formSubmit: SubmitHandler<FormValues> = async (value) => {
+    const { remember: _remember, ...credentials } = value;
+
     setIsLoading(true);
     setError(null);
 
     try {
       const result = await signIn('credentials', {
-        email: values.email,
-        password: values.password,
+        ...credentials,
         redirect: false,
       });
 
       if (result?.error) {
-        setError('Invalid email or password. Please check your credentials.');
-        return;
+        setError('Invalid credentials. Please check your email and password.');
+      } else if (result?.ok) {
+        const session = await getSession();
+
+        if (session?.accessToken) {
+          dispatch(storeUserInfo(session.accessToken));
+        }
+
+        if (session?.refreshToken) {
+          document.cookie = `refreshToken=${session.refreshToken}; path=/; max-age=${30 * 24 * 60 * 60}; samesite=lax`;
+        }
+
+        const userRole = session?.user?.role || session?.role;
+        let redirectPath = '/dashboard';
+
+        if (userRole) {
+          const roleKey = userRole.toLowerCase();
+          if (roleKey === 'super_admin' || roleKey === 'admin') {
+            redirectPath = '/dashboard/admin';
+          } else if (roleKey === 'project_manager') {
+            redirectPath = '/dashboard/project_manager';
+          } else if (roleKey === 'engineer') {
+            redirectPath = '/dashboard/engineer';
+          }
+        }
+
+        router.push(redirectPath);
       }
-
-      const session = await getSession();
-      if ((session as Record<string, unknown>)?.accessToken) {
-        dispatch(storeUserInfo((session as Record<string, unknown>).accessToken as string));
-      }
-
-      const role =
-        (session?.user as Record<string, unknown>)?.role ||
-        (session as Record<string, unknown>)?.role;
-
-      const redirectMap: Record<string, string> = {
-        SUPER_ADMIN: '/dashboard/admin',
-        ADMIN: '/dashboard/admin',
-        PROJECT_MANAGER: '/dashboard/project_manager',
-        ENGINEER: '/dashboard/engineer',
-        CLIENT: '/dashboard/client',
-      };
-
-      router.push(redirectMap[role as string] || '/dashboard/admin');
-    } catch {
+    } catch (err) {
+      console.error('Login error:', err);
       setError('An unexpected error occurred. Please try again.');
     } finally {
       setIsLoading(false);
@@ -106,207 +117,147 @@ export default function LoginPage() {
   };
 
   return (
-    <Stack width="100%" height="100vh" padding="2rem" gap="2rem">
-      {/* Left — Brand panel */}
+    <Stack
+      width="100%"
+      minHeight="100vh"
+      padding={{ xs: '1.25rem', md: '2rem' }}
+      gap="3rem"
+    >
       <Stack
         width="100%"
-        height="100%"
-        bgcolor="primary.main"
-        borderRadius="1.5rem"
+        bgcolor="rgba(15, 118, 110, 0.06)"
+        borderRadius="1.88rem"
         justifyContent="center"
         alignItems="center"
         flexDirection="column"
-        gap="2rem"
-        sx={{ display: { xs: 'none', md: 'flex' }, px: 6 }}
+        gap="1.5rem"
+        p="2rem"
+        sx={{ display: { xs: 'none', md: 'flex' } }}
       >
-        <Box
-          component="svg"
-          viewBox="0 0 120 120"
-          sx={{ width: 120, height: 120 }}
-        >
-          <circle cx="60" cy="60" r="55" fill="rgba(255,255,255,0.1)" />
-          <circle cx="60" cy="60" r="42" fill="rgba(255,255,255,0.12)" />
-          <path d="M22 90 L60 22 L98 90 L84 90 L60 40 L36 90 Z" fill="white" />
-          <circle cx="60" cy="97" r="8" fill="#F59E0B" />
-        </Box>
-        <Box textAlign="center">
-          <Typography color="white" fontSize="2rem" fontWeight={700} lineHeight={1.2}>
-            NexaForge ERP
+        <Image
+          src={assets.logo.icon}
+          alt="NexaForge icon"
+          width={240}
+          height={240}
+          className="size-60"
+        />
+        <Box textAlign="center" maxWidth={420}>
+          <Typography fontSize="1.5rem" fontWeight={700} color="primary.main">
+            NexaForge ERP Platform
           </Typography>
-          <Typography color="rgba(255,255,255,0.8)" fontSize="1rem" mt={0.5}>
-            Construction & Engineering Management
-          </Typography>
-        </Box>
-        <Typography
-          color="rgba(255,255,255,0.7)"
-          textAlign="center"
-          fontSize="0.9rem"
-          lineHeight={1.6}
-        >
-          Manage projects, equipment, teams, and finances — all in one unified platform built for
-          modern engineering organisations.
-        </Typography>
-        <Box
-          sx={{
-            mt: 2,
-            px: 3,
-            py: 2,
-            bgcolor: 'rgba(255,255,255,0.1)',
-            borderRadius: 2,
-            border: '1px solid rgba(255,255,255,0.2)',
-          }}
-        >
-          <Typography color="rgba(255,255,255,0.9)" fontSize="0.8rem" textAlign="center">
-            🏗️ Projects &nbsp;·&nbsp; 👷 Teams &nbsp;·&nbsp; 🔧 Equipment &nbsp;·&nbsp; 💰 Payments
+          <Typography fontSize="0.95rem" color="text.secondary" mt={1}>
+            Unified Construction, Marine Fleet &amp; Enterprise Resource Management
           </Typography>
         </Box>
       </Stack>
 
-      {/* Right — Login form */}
       <Stack
         width="100%"
-        height="100%"
         justifyContent="center"
         flexDirection="column"
-        gap="2rem"
-        sx={{ maxWidth: 480, mx: 'auto', width: '100%', px: { xs: 2, md: 0 } }}
+        gap="1.5rem"
+        sx={{ maxWidth: 520, mx: 'auto' }}
       >
         <Box>
-          <Stack gap={1.5} alignItems="center" mb={1} sx={{ justifyContent: 'flex-start' }}>
-            <NexaForgeLogo size={40} />
-            <Box>
-              <Typography fontWeight={700} fontSize="1.1rem" color="primary.main" lineHeight={1.2}>
-                NexaForge
-              </Typography>
-              <Typography fontSize="0.65rem" color="text.secondary">
-                ERP Platform
-              </Typography>
-            </Box>
-          </Stack>
-          <Typography component="h1" fontSize="1.875rem" fontWeight={700} mt={2}>
-            Welcome back 👋
-          </Typography>
-          <Typography fontSize="0.95rem" color="text.secondary" fontWeight={300} mt={0.5}>
-            Sign in to your NexaForge account
-          </Typography>
+          <Image
+            src={assets.logo.main}
+            alt="NexaForge ERP Logo"
+            width={220}
+            height={58}
+            className="w-48 h-auto mb-4"
+          />
+          <Box>
+            <Typography component="h4" fontSize="1.875rem" fontWeight={600}>
+              Welcome
+            </Typography>
+            <Typography fontSize="1rem" color="text.secondary" fontWeight={300}>
+              Sign in to access your NexaForge workspace
+            </Typography>
+          </Box>
         </Box>
 
         {error && (
-          <Alert severity="error" sx={{ borderRadius: '0.75rem' }}>
+          <Alert severity="error" sx={{ width: '100%' }}>
             {error}
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <Stack flexDirection="column" gap="1.25rem">
-            <TextField
-              {...register('email')}
-              label="Email Address"
-              type="email"
-              autoComplete="email"
-              error={!!errors.email}
-              helperText={errors.email?.message}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <EmailIcon fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '0.75rem' } }}
-            />
+        <Form {...methods}>
+          <form onSubmit={methods.handleSubmit(formSubmit)}>
+            <Stack flexDirection="column" gap="1rem">
+              <FormItem>
+                <FormField
+                  name="email"
+                  control={methods.control}
+                  render={({ field }) => (
+                    <FormInput {...field} label="Email" sx={{ width: '100%' }} />
+                  )}
+                />
+              </FormItem>
 
-            <TextField
-              {...register('password')}
-              label="Password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              error={!!errors.password}
-              helperText={errors.password?.message}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <LockIcon fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowPassword(!showPassword)}
-                      edge="end"
-                      sx={{ border: 'none' }}
-                      aria-label="toggle password visibility"
-                    >
-                      {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '0.75rem' } }}
-            />
+              <FormItem>
+                <FormMessage />
+                <FormField
+                  name="password"
+                  control={methods.control}
+                  render={({ field }) => (
+                    <FormInputPassword {...field} label="Password" sx={{ width: '100%' }} />
+                  )}
+                />
+              </FormItem>
 
-            <Stack justifyContent="space-between" alignItems="center">
-              <Controller
-                name="remember"
-                control={control}
-                render={({ field }) => (
-                  <FormControlLabel
-                    control={<Checkbox {...field} size="small" />}
-                    label={<Typography fontSize="0.875rem">Remember me</Typography>}
+              <Stack width="100%" justifyContent="space-between" alignItems="center">
+                <FormItem>
+                  <Controller
+                    name="remember"
+                    control={methods.control}
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox checked={field.value} onChange={field.onChange} />}
+                        label="Remember Me"
+                        labelPlacement="end"
+                      />
+                    )}
                   />
-                )}
-              />
-              <Link href="/forgot-password" style={{ textDecoration: 'none' }}>
-                <Typography color="primary.main" fontSize="0.875rem" fontWeight={500}>
-                  Forgot password?
-                </Typography>
-              </Link>
-            </Stack>
+                </FormItem>
+                <Link href="/forgot-password">
+                  <Typography color="primary.main" fontSize="0.9rem">
+                    Forgot Password?
+                  </Typography>
+                </Link>
+              </Stack>
 
-            <Button
-              type="submit"
-              fullWidth
-              size="large"
-              disabled={isLoading}
-              sx={{ borderRadius: '0.75rem', py: 1.5, fontSize: '1rem' }}
-            >
-              {isLoading ? (
-                <Stack gap="0.5rem" alignItems="center">
-                  <CircularProgress size={18} color="inherit" />
-                  <span>Signing in...</span>
-                </Stack>
-              ) : (
-                'Sign In'
-              )}
-            </Button>
-          </Stack>
-        </form>
+              <Button
+                type="submit"
+                fullWidth
+                disabled={isLoading}
+                sx={{ py: '0.75rem', fontSize: '0.95rem', fontWeight: 600 }}
+              >
+                {isLoading ? 'Signing in...' : 'Login'}
+              </Button>
+            </Stack>
+          </form>
+        </Form>
 
         <Divider>
-          <Typography fontSize="0.75rem" color="text.secondary" px={1}>
-            Demo credentials
+          <Typography fontSize="0.78rem" color="text.secondary">
+            Quick Demo Accounts (Password: NexaForge@123)
           </Typography>
         </Divider>
 
-        <Box
-          sx={{
-            bgcolor: 'grey.50',
-            border: '1px solid',
-            borderColor: 'grey.200',
-            borderRadius: '0.75rem',
-            p: 2,
-          }}
-        >
-          <Typography fontSize="0.78rem" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
-            📧 superadmin@nexaforge.com
-            <br />
-            🔑 password123
-          </Typography>
-        </Box>
-
-        <Typography textAlign="center" fontSize="0.78rem" color="text.secondary">
-          © {new Date().getFullYear()} NexaForge ERP. All rights reserved.
-        </Typography>
+        <Stack flexWrap="wrap" gap="0.5rem">
+          {DEMO_ACCOUNTS.map((acc) => (
+            <Chip
+              key={acc.email}
+              label={`${acc.label} (${acc.role})`}
+              onClick={() => fillDemoAccount(acc.email)}
+              variant="outlined"
+              color="primary"
+              clickable
+              sx={{ borderRadius: '0.5rem', fontWeight: 500 }}
+            />
+          ))}
+        </Stack>
       </Stack>
     </Stack>
   );

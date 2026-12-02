@@ -1,32 +1,203 @@
-name: CI
+name: CI Pipeline
 
 on:
   push:
     branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+  workflow_dispatch:
+
+# Cancel stale in-progress runs when new commits are pushed to the same PR/branch
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Principle of least privilege
+permissions:
+  contents: read
+
+env:
+  CI: true
+  NEXT_TELEMETRY_DISABLED: '1'
+  DATABASE_URL: mongodb://localhost:27017/nexaforge?directConnection=true
+  NEXT_PUBLIC_API_URL: http://localhost:5000/nexaforge/api/v1
+  NEXT_PUBLIC_MINIO_URL: http://localhost:9000
+  NEXT_PUBLIC_MINIO_BUCKET: nexaforge-uploads
 
 jobs:
-  lint-test-build:
-    name: Bun Lint, Test & Build
+  # ─────────────────────────────────────────────────────────────────────────────
+  # STAGE 1: Fast-Fail Preflight Validation (Schema, Infra & Secret Hygiene)
+  # ─────────────────────────────────────────────────────────────────────────────
+  preflight:
+    name: 'Stage 1 · Preflight & Schema Validation'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout Code
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Verify No Committed Secret Files
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\.local|\.production)?$'; then
+            echo "::error::Committed .env secret file detected! Remove it from version control."
+            exit 1
+          fi
+          echo "No committed .env files found."
+
+      - name: Validate Docker Compose Stack Configuration
+        run: docker compose config --quiet
+
+      - name: Setup Monorepo & Prisma
+        uses: ./.github/actions/setup-monorepo
         with:
-          bun-version: latest
+          generate-prisma: 'false'
 
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
+      - name: Validate Prisma Multi-File Schema (@nexaforge/db)
+        working-directory: packages/db
+        run: bunx prisma validate
 
-      - name: Code Quality & Lint
+  # ─────────────────────────────────────────────────────────────────────────────
+  # STAGE 2 (Parallel Fan-Out): Lint, Type-Check & Unit Tests
+  # ─────────────────────────────────────────────────────────────────────────────
+  lint:
+    name: 'Stage 2 · Code Quality (ESLint)'
+    needs: [preflight]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Monorepo
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Lint All Workspaces
         run: bun run lint
 
-      - name: Run Unit Tests (Bun Test Runner)
+  typecheck:
+    name: 'Stage 2 · Static Type Safety (TypeScript)'
+    needs: [preflight]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Monorepo
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Type-Check All Workspaces
+        run: bun run typecheck
+
+  unit-tests:
+    name: 'Stage 2 · Unit Tests (Bun Test)'
+    needs: [preflight]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Monorepo
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Execute Unit Test Suite
         run: bun run test
 
-      - name: Build All Monorepo Workspaces
+  # ─────────────────────────────────────────────────────────────────────────────
+  # STAGE 3: Production Monorepo Build (API + Next.js Web App)
+  # ─────────────────────────────────────────────────────────────────────────────
+  build:
+    name: 'Stage 3 · Production Monorepo Build'
+    needs: [lint, typecheck, unit-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Monorepo
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Build All Apps & Packages (Turborepo)
         run: bun run build
+
+      - name: Verify Build Outputs
+        run: |
+          test -d apps/server/dist
+          test -d apps/client/.next
+          echo "Verified server dist/ and client .next/ production artifacts."
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # STAGE 4: Matrix Container Verification (Docker Buildx — CI-Only, No Push)
+  # ─────────────────────────────────────────────────────────────────────────────
+  docker-verify:
+    name: 'Stage 4 · Docker Build (${{ matrix.service }})'
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: server
+            dockerfile: ./apps/server/Dockerfile
+          - service: client
+            dockerfile: ./apps/client/Dockerfile
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build ${{ matrix.service }} Image (No Push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          load: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://localhost:5000/nexaforge/api/v1
+            NEXT_PUBLIC_MINIO_URL=http://localhost:9000
+            NEXT_PUBLIC_MINIO_BUCKET=nexaforge-uploads
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # STAGE 5: Pipeline Summary & Branch Protection Gate
+  # ─────────────────────────────────────────────────────────────────────────────
+  ci-gate:
+    name: 'Stage 5 · CI Quality Gate'
+    needs: [preflight, lint, typecheck, unit-tests, build, docker-verify]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Pipeline Summary
+        run: |
+          {
+            echo "## NexaForge ERP — Multi-Stage CI Report"
+            echo ""
+            echo "| Stage | Job | Result |"
+            echo "|-------|-----|--------|"
+            echo "| Stage 1 | Preflight, Prisma Schema & Compose Validation | \`${{ needs.preflight.result }}\` |"
+            echo "| Stage 2 | ESLint Code Quality | \`${{ needs.lint.result }}\` |"
+            echo "| Stage 2 | TypeScript Static Type-Check | \`${{ needs.typecheck.result }}\` |"
+            echo "| Stage 2 | Native Bun Unit Tests | \`${{ needs.unit-tests.result }}\` |"
+            echo "| Stage 3 | Turborepo Production Build | \`${{ needs.build.result }}\` |"
+            echo "| Stage 4 | Docker Image Verification (Server & Client) | \`${{ needs.docker-verify.result }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce Required Stage Outcomes
+        run: |
+          if [ "${{ needs.preflight.result }}" != "success" ] || \
+             [ "${{ needs.lint.result }}" != "success" ] || \
+             [ "${{ needs.typecheck.result }}" != "success" ] || \
+             [ "${{ needs.unit-tests.result }}" != "success" ] || \
+             [ "${{ needs.build.result }}" != "success" ] || \
+             [ "${{ needs.docker-verify.result }}" != "success" ]; then
+            echo "::error::One or more CI stages failed."
+            exit 1
+          fi
+          echo "All CI stages passed!"

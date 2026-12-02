@@ -1,107 +1,79 @@
-import { Router } from 'express';
-import { PaymentController } from './payments.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { PaymentValidation } from "./payments.validation";
+import { PaymentController } from "./payments.controllers";
 
-export const PaymentRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Payment
- *   description: Payment management
- */
+// Create a new instance of Express Router
+export const PaymentRoutes = Router();
 
 /**
- * @swagger
- * /payments:
- *   get:
- *     summary: Get all payments
- *     tags: [Payment]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of payments
+ * Route to create a new payment.
+ * @route POST /create
+ * @access Restricted to PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the paymentSchema.
+ * @returns {void}
  */
-PaymentRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), PaymentController.getAll);
+PaymentRoutes.post(
+  '/create',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  validateRequest(PaymentValidation.paymentSchema),
+  PaymentController.create
+);
 
 /**
- * @swagger
- * /payments/{id}:
- *   get:
- *     summary: Get payments by ID
- *     tags: [Payment]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Payment details
- *       404:
- *         description: Not found
+ * Route to get all payment.
+ * @route GET /all
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @returns {void}
  */
-PaymentRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), PaymentController.getById);
+PaymentRoutes.get(
+  '/all',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  PaymentController.getAll
+);
 
 /**
- * @swagger
- * /payments:
- *   post:
- *     summary: Create payments
- *     tags: [Payment]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get all payment for employee.
+ * @route GET /all
+ * @access Restricted to PROJECT_MANAGER and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has PROJECT_MANAGER and ENGINEER role.
+ * @returns {void}
  */
-PaymentRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), PaymentController.create);
+PaymentRoutes.get(
+  '/all/my',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  PaymentController.getAllOfEmployee
+);
 
 /**
- * @swagger
- * /payments/{id}:
- *   patch:
- *     summary: Update payments
- *     tags: [Payment]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to get a single payment by ID.
+ * @route GET /:id
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @param {string} id - The ID of the payment to retrieve.
+ * @returns {void}
  */
-PaymentRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), PaymentController.update);
+PaymentRoutes.get(
+  '/:id',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  PaymentController.getSingle
+);
 
 /**
- * @swagger
- * /payments/{id}:
- *   delete:
- *     summary: Delete payments
- *     tags: [Payment]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to update a single payment by ID.
+ * @route PATCH /:id/update
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @param {string} id - The ID of the payment to update.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the update schema.
+ * @returns {void}
  */
-PaymentRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), PaymentController.remove);
+PaymentRoutes.patch(
+  '/:id/update/status',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(PaymentValidation.paymentStatusSchema),
+  PaymentController.updateStatus
+);

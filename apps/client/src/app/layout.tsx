@@ -1,27 +1,34 @@
 import type { Metadata } from 'next';
-import { Lexend } from 'next/font/google';
 import './globals.css';
-import { Providers } from '@/lib/providers';
-
-const lexend = Lexend({
-  subsets: ['latin'],
-  variable: '--font-lexend',
-  display: 'swap',
-});
+import Providers from '@/lib/providers';
 
 export const metadata: Metadata = {
   title: { default: 'NexaForge ERP', template: '%s | NexaForge ERP' },
   description:
-    'Construction & Engineering Resource Management Platform — Project tracking, equipment management, HR & payroll, all in one place.',
-  keywords: ['ERP', 'construction management', 'engineering', 'project management'],
-  authors: [{ name: 'A.Hasnat' }],
-  creator: 'A.Hasnat',
+    'Enterprise Construction & Marine Resource Management Platform — Projects, Heavy Equipment Fleet, Workforce, and Financial Control.',
+  icons: {
+    icon: '/brand/icon-logo.svg',
+    shortcut: '/brand/icon-logo.svg',
+    apple: '/brand/icon-logo.svg',
+  },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="en" className={lexend.variable}>
-      <body className="font-sans antialiased">
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body style={{ fontFamily: "'Lexend', system-ui, -apple-system, sans-serif" }}>
         <Providers>{children}</Providers>
       </body>
     </html>

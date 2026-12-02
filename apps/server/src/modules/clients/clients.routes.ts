@@ -1,107 +1,49 @@
-import { Router } from 'express';
-import { ClientController } from './clients.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { ClientValidation } from "./clients.validation";
+import { ClientController } from "./clients.controllers";
 
-export const ClientRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Client
- *   description: Client management
- */
+// Create a new Express Router instance
+export const ClientRoutes = Router();
 
 /**
- * @swagger
- * /clients:
- *   get:
- *     summary: Get all clients
- *     tags: [Client]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of clients
+ * Route to get all client data.
+ * @route GET /all
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-ClientRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), ClientController.getAll);
+ClientRoutes.get(
+  "/all",
+  authGuard("SUPER_ADMIN", "ADMIN"),
+  ClientController.getAll
+);
 
 /**
- * @swagger
- * /clients/{id}:
- *   get:
- *     summary: Get clients by ID
- *     tags: [Client]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Client details
- *       404:
- *         description: Not found
+ * Route to get single client data.
+ * @route GET /:id
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-ClientRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ClientController.getById);
+ClientRoutes.get(
+  "/:id",
+  authGuard("SUPER_ADMIN", "ADMIN"),
+  ClientController.getSingle
+);
 
 /**
- * @swagger
- * /clients:
- *   post:
- *     summary: Create clients
- *     tags: [Client]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to update client data.
+ * @route PATCH /:userId/update
+ * @access Restricted to SUPER_ADMIN and ADMIN roles.
+ * @middleware validateRequest - Middleware to validate the request body using the adminUpdateSchema.
+ * @middleware authGuard - Middleware to check if the user has SUPER_ADMIN or ADMIN role.
+ * @returns {void}
  */
-ClientRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), ClientController.create);
-
-/**
- * @swagger
- * /clients/{id}:
- *   patch:
- *     summary: Update clients
- *     tags: [Client]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
- */
-ClientRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ClientController.update);
-
-/**
- * @swagger
- * /clients/{id}:
- *   delete:
- *     summary: Delete clients
- *     tags: [Client]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
- */
-ClientRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ClientController.remove);
+ClientRoutes.patch(
+  "/:userId/update",
+  validateRequest(ClientValidation.clientUpdateSchema),
+  authGuard("SUPER_ADMIN", "ADMIN"),
+  ClientController.updateSingle
+);

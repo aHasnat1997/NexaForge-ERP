@@ -1,13 +1,27 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
-      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
-    ],
+  output: 'standalone',
+  async rewrites() {
+    return [
+      {
+        source: '/favicon.ico',
+        destination: '/brand/icon-logo.svg',
+      },
+    ];
   },
-  experimental: {
-    optimizePackageImports: ['@mui/material', '@mui/icons-material'],
+  webpack(config) {
+    config.module.rules.push({
+      test: /\.svg$/,
+      use: ['@svgr/webpack'],
+    });
+    return config;
+  },
+  images: {
+    unoptimized: true,
+    remotePatterns: [
+      { protocol: 'http', hostname: '**' },
+      { protocol: 'https', hostname: '**' },
+    ],
   },
 };
 

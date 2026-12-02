@@ -2,246 +2,180 @@
 
 # ⚡ NexaForge ERP
 
-**High-Performance Construction & Engineering Resource Management Platform**
+**Enterprise Construction, Marine Fleet & Resource Management Platform**
 
 [![Bun](https://img.shields.io/badge/Bun-v1.4+-000000?style=for-the-badge&logo=bun&logoColor=white)](https://bun.sh)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org)
 [![Turborepo](https://img.shields.io/badge/Turborepo-2-EF4444?style=for-the-badge&logo=turborepo)](https://turbo.build)
-[![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma)](https://prisma.io)
-[![MUI](https://img.shields.io/badge/MUI-v6-007FFF?style=for-the-badge&logo=mui)](https://mui.com)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=for-the-badge&logo=prisma)](https://prisma.io)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com)
+[![MinIO](https://img.shields.io/badge/MinIO-S3_Storage-C72E49?style=for-the-badge&logo=minio&logoColor=white)](https://min.io)
+[![Docker](https://img.shields.io/badge/Docker-One_Command_Up-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
 
-_A modern full-stack Enterprise Resource Planning (ERP) platform built natively with **Bun**, featuring a Turborepo monorepo architecture, type-safe APIs, RBAC authentication, real-time analytics, and high-performance developer workflows._
+_A full-stack, production-grade Enterprise Resource Planning (ERP) monorepo built with **Bun**, **Turborepo**, **Next.js**, **Express**, **Prisma 6 (Multi-File Schema)**, **MongoDB Replica Set**, **MinIO S3 Storage**, and **Mailpit** — launchable in a single `docker compose up --build` command with realistic seeded data._
+
 </div>
 
 ---
 
-## ⚡ Why Bun?
+## 🚀 One-Command Production Launch (Zero Leftovers on Stop)
 
-NexaForge ERP is engineered from the ground up to leverage **Bun** as its unified JavaScript/TypeScript runtime, package manager, and test runner:
-
-- 🚀 **Zero-Transpile TypeScript Execution**: Server runs `.ts` files directly via `bun src/server.ts` without transpilation bottlenecks (`ts-node-dev` eliminated).
-- 📦 **Blazing-Fast Dependency Management**: `bun install` installs workspace dependencies up to 20x faster than traditional package managers.
-- 🧪 **Sub-Millisecond Unit Testing**: Tests run natively via `bun test` in <30ms with zero extra testing dependencies needed.
-- 🐳 **Lightweight Containerization**: Production Docker containers based on `oven/bun:1-alpine` provide minimal footprint and instant container startup times.
-
----
-
-## 📋 Table of Contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Features](#features)
-- [Getting Started](#getting-started)
-- [API Endpoints](#api-endpoints)
-- [Testing](#testing)
-- [Environment Variables](#environment-variables)
-- [Monorepo Structure](#monorepo-structure)
-
----
-
-## Overview
-
-NexaForge ERP enables construction and engineering corporations to orchestrate operations seamlessly across projects, personnel, equipment fleets, and financial requisitions.
-
-**Key Architecture Highlights:**
-
-- 🛡️ **Role-Based Access Control (RBAC)** — Super Admin, Admin, Project Manager, Engineer, Client
-- 📊 **Real-Time Dashboards** — Project progress, equipment health, personnel schedule, and budget metrics
-- 🚜 **Heavy Equipment Fleet Tracker** — Lifecycle tracking, crew assignment, and status monitoring
-- 💸 **Approval Workflows** — Payment claims, item requisitions, and HR applications with audit logs
-- 📑 **Self-Documenting API** — OpenAPI 3.0 / Swagger integration with interactive testing sandbox
-
----
-
-## Architecture
-
-```
-nexaforge-erp/                    # Turborepo + Bun monorepo root
-├── apps/
-│   ├── client/                   # Next.js 14 frontend (App Router) powered by Bun
-│   │   ├── src/app/              # Role-protected dashboards & auth routes
-│   │   ├── src/components/ui/    # Accessible design system components
-│   │   ├── src/redux/            # RTK Query cache & state slices
-│   │   └── Dockerfile            # Containerized with oven/bun:1-alpine
-│   │
-│   └── server/                   # Express REST API running on native Bun
-│       ├── src/server.ts         # Fast entry point with graceful shutdown
-│       ├── src/app.ts            # NexaServer class (modular middleware)
-│       ├── src/modules/          # 14 feature modules (MVC pattern)
-│       ├── src/builder/          # PrismaQueryBuilder (search, filter, sort, paginate)
-│       ├── prisma/               # Schema, MongoDB migrations, Bun seeder
-│       └── Dockerfile            # Containerized with oven/bun:1-alpine
-│
-├── packages/
-│   ├── db/                       # Shared Database Layer (@nexaforge/db)
-│   │   ├── prisma/schema/        # 📁 Multi-File Domain Schemas (previewFeatures = ["prismaSchemaFolder"])
-│   │   │   ├── base.prisma       # Generator & core enums
-│   │   │   ├── user.prisma       # Users, Admins, PMs, Engineers, Clients
-│   │   │   ├── project.prisma    # Projects, relations, daily reports
-│   │   │   ├── product.prisma    # Fleet, equipment, crews, requests
-│   │   │   ├── finance.prisma    # Payments & requisitions
-│   │   │   ├── application.prisma# HR applications & leaves
-│   │   │   └── media.prisma      # Gallery, media & comments
-│   │   ├── prisma.config.ts      # Prisma 7 multi-file schema config
-│   │   ├── src/index.ts          # Singleton Prisma client & model exports
-│   │   └── src/seed.ts           # Demo database seeder
-│   ├── types/                    # Shared TypeScript interfaces (@nexaforge/types)
-│   ├── validators/               # Shared Zod schemas (@nexaforge/validators)
-│   └── config/                   # Shared ESLint & TS configurations
-│
-├── .github/workflows/ci.yml      # CI/CD pipeline using oven-sh/setup-bun
-├── docker-compose.yml            # Multi-service Bun development environment
-├── bunfig.toml                   # Native Bun runtime & testing configuration
-└── turbo.json                    # Turborepo monorepo pipeline
-```
-
----
-
-## Tech Stack
-
-### Runtime & Tooling
-
-| Component             | Technology               | Benefit                                             |
-| --------------------- | ------------------------ | --------------------------------------------------- |
-| **Runtime & Bundler** | **Bun v1.4+**            | Native TypeScript, instant server reloads           |
-| **Monorepo Engine**   | **Turborepo v2**         | Cached builds & concurrent task execution           |
-| **Package Manager**   | **Bun Package Manager**  | Global symlink deduplication, 20x faster installs   |
-| **Test Runner**       | **`bun test`**           | Built-in C++ test runner, sub-millisecond execution |
-| **CI/CD**             | **GitHub Actions + Bun** | Ultra-fast automated verification                   |
-
-### Frontend (`apps/client`)
-
-| Technology                  | Purpose                                                 |
-| --------------------------- | ------------------------------------------------------- |
-| **Next.js 14 (App Router)** | Server & Client Components, SEO, code-splitting         |
-| **Material UI v6**          | Component system with custom design theme               |
-| **Tailwind CSS**            | Atomic responsive styling                               |
-| **RTK Query**               | Automated caching, optimistic updates, request deduping |
-| **NextAuth.js**             | JWT session authentication                              |
-| **React Hook Form + Zod**   | Form validation with shared schemas                     |
-
-### Backend (`apps/server`)
-
-| Technology              | Purpose                                 |
-| ----------------------- | --------------------------------------- |
-| **Express.js**          | HTTP REST server                        |
-| **Prisma ORM**          | Type-safe MongoDB data layer            |
-| **JWT (Stateless)**     | Access + Refresh token rotation         |
-| **Winston**             | Structured file and console logging     |
-| **Swagger / OpenAPI 3** | Automated interactive API documentation |
-| **Zod**                 | Runtime request validation              |
-| **Cloudinary**          | Media asset delivery & storage          |
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- [Bun](https://bun.sh) v1.4+ (`curl -fsSL https://bun.sh/install | bash`)
-- MongoDB (Local or Atlas URI)
-
-### Quick Setup
+Run the entire stack in **production mode** — **Compiled Next.js Client, Compiled Bun API Server, MongoDB Replica Set, MinIO S3 Object Storage, Mailpit SMTP, and realistic seed data** — with **automatic full cleanup** (all containers, networks, volumes, and images removed) when you press `Ctrl+C`:
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/nexaforge-erp.git
-cd nexaforge-erp
+bun run demo
+# or: ./demo.sh
+```
 
-# 1. Install all monorepo workspace dependencies via Bun (takes ~3s)
+Or run Docker Compose directly and wipe everything on teardown:
+
+```bash
+# Start full production stack (no persistent host volumes created)
+docker compose up --build --force-recreate --remove-orphans
+
+# Stop & remove ALL containers, networks, volumes, and images (leaves nothing behind)
+docker compose down --rmi all --volumes --remove-orphans
+```
+
+Once running, open:
+
+| Service                             | URL                                    | Credentials / Notes                                                |
+| ----------------------------------- | -------------------------------------- | ------------------------------------------------------------------ |
+| 🖥️ **NexaForge Web App**            | http://localhost:3000                  | Use any Demo Account below (or click quick-fill chips on `/login`) |
+| 🔌 **REST API Server**              | http://localhost:5000/nexaforge/api/v1 | Health check: http://localhost:5000/health                         |
+| 📖 **Swagger / OpenAPI Docs**       | http://localhost:5000/api-docs         | Interactive API explorer                                           |
+| 🪣 **MinIO Object Storage Console** | http://localhost:9001                  | `nexaforge_admin` / `nexaforge_minio_secret_2026`                  |
+| 📧 **Mailpit Local Email Inbox**    | http://localhost:8025                  | Inspect password-reset emails locally                              |
+
+---
+
+## 🔐 Demo Accounts (Auto-Seeded on First Boot)
+
+All demo accounts share the password **`NexaForge@123`** and can also be selected with **one click** directly on the `/login` page:
+
+| Role                | Name                          | Email                      | Password        |
+| ------------------- | ----------------------------- | -------------------------- | --------------- |
+| **Super Admin**     | Elena Vance (CEO)             | `superadmin@nexaforge.io`  | `NexaForge@123` |
+| **Admin**           | Marcus Sterling (Finance Mgr) | `admin@nexaforge.io`       | `NexaForge@123` |
+| **Project Manager** | Daniel Brooks (Civil PM)      | `pm@nexaforge.io`          | `NexaForge@123` |
+| **Project Manager** | Sarah Chen (Marine PM)        | `sarah.chen@nexaforge.io`  | `NexaForge@123` |
+| **Engineer**        | Liam O'Connor (Civil Eng)     | `engineer@nexaforge.io`    | `NexaForge@123` |
+| **Engineer**        | Priya Patel (Marine Eng)      | `priya.patel@nexaforge.io` | `NexaForge@123` |
+
+The idempotent database seeder automatically populates **5 active & completed infrastructure projects**, **7 heavy equipment & marine vessels**, **6 assigned operators/crews**, **3 enterprise clients**, **payment requests**, **material requisitions**, **equipment requests**, **HR applications**, **project galleries**, **media posts with comments**, **daily reports**, **executive schedules**, and **self-hosted SVG assets stored directly in MinIO**.
+
+---
+
+## 💻 Local Development Mode (`bun run dev`)
+
+Want to develop locally with instant hot-reload while using Dockerized MongoDB, MinIO, and Mailpit?
+
+```bash
+# 1. Start local infrastructure services (MongoDB RS, MinIO, Mailpit)
+bun run docker:infra
+
+# 2. Install all workspace dependencies
 bun install
 
-# 2. Configure environment variables
+# 3. Copy example environment files
 cp apps/server/.env.example apps/server/.env
 cp apps/client/.env.example apps/client/.env.local
 
-# 3. Generate Prisma client & seed database using Bun
-cd apps/server
-bunx prisma generate
+# 4. Generate Prisma client, push schema, and seed realistic data
+bun run db:generate
+bun run db:push
 bun run db:seed
-cd ../..
 
-# 4. Start all applications concurrently
+# 5. Start Next.js Client + Bun Express Server concurrently via Turborepo
 bun run dev
 ```
 
-### Run with Docker Compose
+---
 
-```bash
-cp apps/server/.env.example apps/server/.env
-cp apps/client/.env.example apps/client/.env.local
+## 🏗️ Monorepo Architecture
 
-docker-compose up --build
+```
+nexaforge-erp/
+├── apps/
+│   ├── client/                   # Next.js 14 (App Router) — 41 full pages & modals
+│   │   ├── public/brand/         # Custom NexaForge SVG logos & placeholders
+│   │   ├── src/app/(auth)/       # Login (1-click demo), Forgot & Reset Password
+│   │   ├── src/app/(dashboard)/  # Role-isolated Admin, PM & Engineer portals
+│   │   ├── src/app/api/          # NextAuth JWT + MinIO S3 upload/delete routes
+│   │   ├── src/redux/            # RTK Query (13 endpoint groups) + Redux Persist
+│   │   └── Dockerfile
+│   │
+│   └── server/                   # Express.js REST API on native Bun runtime
+│       ├── src/app.ts            # Class-based NexaServer + Swagger UI + Winston
+│       ├── src/builder/          # Generic PrismaQueryBuilder (search/filter/sort/paginate)
+│       ├── src/controllers/      # MinIO S3 storage & Nodemailer SMTP controllers
+│       ├── src/error/            # Structured AppError hierarchy + global error handler
+│       ├── src/middlewares/      # RBAC authGuard, Zod validateRequest, requestLogger
+│       ├── src/modules/          # 15 complete domain modules (MVC)
+│       ├── docker-entrypoint.sh  # Auto db push + idempotent seed + server launch
+│       └── Dockerfile
+│
+├── packages/
+│   ├── db/                       # Shared @nexaforge/db package
+│   │   ├── prisma/schema/        # Multi-file Prisma 6 domain schemas (7 files)
+│   │   ├── prisma.config.ts      # Multi-file schema config
+│   │   ├── src/index.ts          # Singleton PrismaClient + model re-exports
+│   │   └── src/seed.ts           # Idempotent seeder + MinIO asset publisher
+│   ├── api-docs/                 # Modular OpenAPI 3.0.3 Swagger spec & branding (@nexaforge/api-docs)
+│   ├── types/                    # Shared TypeScript contracts (@nexaforge/types)
+│   ├── validators/               # Shared Zod schemas (@nexaforge/validators)
+│   └── config/                   # Shared ESLint configurations
+│
+├── .github/workflows/ci.yml      # GitHub Actions CI (Bun lint, test, build)
+├── docker-compose.yml            # Full-stack 6-service orchestration
+├── bunfig.toml                   # Native Bun test & install config
+└── turbo.json                    # Turborepo task graph
 ```
 
-| Service                         | Address                          |
-| ------------------------------- | -------------------------------- |
-| 🖥️ **Web Application**          | `http://localhost:3000`          |
-| 🔌 **API Server**               | `http://localhost:5000`          |
-| 📖 **Interactive Swagger Docs** | `http://localhost:5000/api-docs` |
-| 🩺 **Health Check**             | `http://localhost:5000/health`   |
+---
 
-### Demo Credentials
+## ✨ Core Modules & Capabilities
 
-| Role            | Email                      | Password      |
-| --------------- | -------------------------- | ------------- |
-| **Super Admin** | `superadmin@nexaforge.com` | `password123` |
+- **Role-Based Access Control (RBAC):** Distinct dashboards, route guards, and API scopes for `SUPER_ADMIN`, `ADMIN`, `PROJECT_MANAGER`, `ENGINEER`, and `CLIENT`.
+- **Project Lifecycle Management:** Create projects, assign project managers, engineers, and heavy equipment, manage multi-image project galleries with comments, and track status transitions.
+- **Heavy Equipment Fleet & Crew Operations:** Full machinery registry, status monitoring (`WORKING`, `RUNNING`, `STAND_BY`, `BREAK_DOWN`), operator crew assignment, and PM equipment requisition approvals.
+- **Financial & Procurement Workflows:** Payment claim submissions, material requisitions, inline PDF document preview (`react-pdf`), and Admin approve/reject workflows with decline reasons.
+- **HR & Workforce Management:** Employee onboarding across roles, profile & document management, leave/advance/reimbursement applications, and executive schedule tracking.
+- **Self-Hosted Object Storage (MinIO S3):** All avatars, equipment photos, galleries, and PDF attachments upload and delete directly via S3-compatible MinIO buckets — zero vendor lock-in.
 
 ---
 
-## Testing
+## 🔄 Multi-Stage CI Pipeline (GitHub Actions)
 
-Execute the test suite at lightning speed using Bun's native runner:
+Configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) using a reusable local composite action ([`.github/actions/setup-monorepo`](.github/actions/setup-monorepo/action.yml)), concurrency cancellation, least-privilege permissions, and Bun/Turborepo/Docker layer caching:
+
+1. **Stage 1 — Preflight & Schema Validation:** Secret hygiene check (blocks committed `.env` files), `docker compose config` validation, and Prisma 6 multi-file schema validation (`prisma validate`).
+2. **Stage 2 — Parallel Quality Fan-Out:** Runs **ESLint**, **TypeScript (`tsc --noEmit`)**, and **Native Bun Unit Tests** concurrently across all workspaces.
+3. **Stage 3 — Production Monorepo Build:** Compiles the Express API (`dist/`) and Next.js Web Client (`.next/`) via Turborepo and verifies output artifacts.
+4. **Stage 4 — Matrix Container Verification:** Builds both `server` and `client` Docker images in parallel with Docker Buildx & GitHub Actions layer caching (`push: false` — CI verification only).
+5. **Stage 5 — CI Quality Gate:** Aggregates all stage results into a Markdown GitHub Step Summary and enforces branch-protection pass/fail status.
+
+---
+
+## 🧪 Testing & Verification
 
 ```bash
-# Run all monorepo tests
-bun test
+# Run native Bun unit tests
+bun run test
 
-# Run server unit tests with coverage
-cd apps/server
-bun test --coverage
+# Lint & type-check all workspaces
+bun run lint
+bun run typecheck
+
+# Build all apps & packages via Turborepo
+bun run build
 ```
-
----
-
-## API Endpoints
-
-Base URL: `http://localhost:5000/nexaforge/api/v1`  
-_Explore the interactive Swagger UI at `/api-docs`._
-
-| Method  | Endpoint               | Description                       | Role Required                 |
-| ------- | ---------------------- | --------------------------------- | ----------------------------- |
-| `POST`  | `/user/login`          | Authenticate user & issue JWT     | Public                        |
-| `POST`  | `/user/refresh-token`  | Rotate refresh token              | Public                        |
-| `GET`   | `/user/me`             | Fetch active user profile         | Authenticated                 |
-| `GET`   | `/project`             | List all projects with pagination | `ADMIN`                       |
-| `POST`  | `/project`             | Create new construction project   | `ADMIN`                       |
-| `GET`   | `/product`             | List equipment & machinery fleet  | `ADMIN`, `PROJECT_MANAGER`    |
-| `POST`  | `/payment`             | Submit financial payment claim    | `PROJECT_MANAGER`, `ENGINEER` |
-| `PATCH` | `/payment/:id/approve` | Approve payment request           | `ADMIN`                       |
-| `GET`   | `/dashboard/stats`     | Aggregated KPI stats & reports    | `ADMIN`                       |
-
----
-
-## Monorepo CLI Commands
-
-| Command          | Action                                                        |
-| ---------------- | ------------------------------------------------------------- |
-| `bun run dev`    | Launch Next.js and Express servers concurrently via Turborepo |
-| `bun run build`  | Compile all workspaces for production                         |
-| `bun run lint`   | Run ESLint across all projects                                |
-| `bun test`       | Execute native Bun unit tests                                 |
-| `bun run format` | Format repository with Prettier                               |
-| `bun run clean`  | Clean build artifacts and dependencies                        |
 
 ---
 
 <div align="center">
 
-**Crafted with ⚡ using Bun by [A.Hasnat](https://github.com/yourusername)**
-
-_Modern Full-Stack Engineering · Monorepo Architecture · Scalable Enterprise Solutions_
+**Built with ⚡ Bun, Turborepo, Next.js, Express, Prisma 6, MongoDB & MinIO**
 
 </div>

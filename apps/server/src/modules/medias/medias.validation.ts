@@ -1,7 +1,20 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export const createMediaSchema = z.object({
-  // TODO: Add validation fields for medias
-}).passthrough();
+const mediaSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  image: z.object({}).optional(),
+  keyword: z.string()
+});
 
-export const updateMediaSchema = createMediaSchema.partial();
+const mediaUpdateSchema = mediaSchema.partial();
+
+const commentSchema = z.object({
+  comment: z.string()
+});
+
+export const MediaValidation = {
+  mediaSchema,
+  mediaUpdateSchema,
+  commentSchema
+};

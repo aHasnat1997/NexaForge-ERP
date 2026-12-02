@@ -1,107 +1,79 @@
-import { Router } from 'express';
-import { RequisitionController } from './requisitions.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { RequisitionsValidation } from "./requisitions.validation";
+import { RequisitionController } from "./requisitions.controllers";
 
-export const RequisitionRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Requisition
- *   description: Requisition management
- */
+// Create a new instance of Express Router
+export const RequisitionRoutes = Router();
 
 /**
- * @swagger
- * /requisitions:
- *   get:
- *     summary: Get all requisitions
- *     tags: [Requisition]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of requisitions
+ * Route to create a new requisition.
+ * @route POST /create
+ * @access Restricted to PROJECT_MANAGE and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the requisitionSchema.
+ * @returns {void}
  */
-RequisitionRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), RequisitionController.getAll);
+RequisitionRoutes.post(
+  '/create',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  validateRequest(RequisitionsValidation.requisitionSchema),
+  RequisitionController.create
+);
 
 /**
- * @swagger
- * /requisitions/{id}:
- *   get:
- *     summary: Get requisitions by ID
- *     tags: [Requisition]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Requisition details
- *       404:
- *         description: Not found
+ * Route to get all requisition.
+ * @route GET /all
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @returns {void}
  */
-RequisitionRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), RequisitionController.getById);
+RequisitionRoutes.get(
+  '/all',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  RequisitionController.getAll
+);
 
 /**
- * @swagger
- * /requisitions:
- *   post:
- *     summary: Create requisitions
- *     tags: [Requisition]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get all requisition for employee.
+ * @route GET /all
+ * @access Restricted to PROJECT_MANAGER and ENGINEER roles.
+ * @middleware authGuard - Middleware to check if the user has PROJECT_MANAGER and ENGINEER role.
+ * @returns {void}
  */
-RequisitionRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), RequisitionController.create);
+RequisitionRoutes.get(
+  '/all/my',
+  authGuard('PROJECT_MANAGER', 'ENGINEER'),
+  RequisitionController.getAllOfEmployee
+);
 
 /**
- * @swagger
- * /requisitions/{id}:
- *   patch:
- *     summary: Update requisitions
- *     tags: [Requisition]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to get a single requisition by ID.
+ * @route GET /:id
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @param {string} id - The ID of the requisition to retrieve.
+ * @returns {void}
  */
-RequisitionRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), RequisitionController.update);
+RequisitionRoutes.get(
+  '/:id',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  RequisitionController.getSingle
+);
 
 /**
- * @swagger
- * /requisitions/{id}:
- *   delete:
- *     summary: Delete requisitions
- *     tags: [Requisition]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
+ * Route to update a single requisition by ID.
+ * @route PATCH /:id/update
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @param {string} id - The ID of the requisition to update.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the update schema.
+ * @returns {void}
  */
-RequisitionRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), RequisitionController.remove);
+RequisitionRoutes.patch(
+  '/:id/update/status',
+  authGuard('ADMIN', 'SUPER_ADMIN'),
+  validateRequest(RequisitionsValidation.requisitionStatusSchema),
+  RequisitionController.updateStatus
+);

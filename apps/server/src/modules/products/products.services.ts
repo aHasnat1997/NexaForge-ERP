@@ -1,42 +1,197 @@
-import prisma from '../../db';
-import { PrismaQueryBuilder } from '../../builder/PrismaQueryBuilder';
-import { NotFoundError } from '../../error/AppError';
+import prisma from "../../db";
+import PrismaQueryBuilder from "../../builder/PrismaQueryBuilder";
+import { v4 as uuid } from "uuid";
+import { TProductsCreate, TProductsUpdate } from "../../types/products.type";
+import { EquipmentStatus, ProductCategory } from "@prisma/client";
 
-export const ProductServices = {
-  async getAll(page: number, limit: number, search?: string) {
-    const qb = new PrismaQueryBuilder()
-      .paginate(page, limit)
-      .sort('createdAt', 'desc');
+/**
+ * Creates a new product record in the database.
+ * @param adminId - The ID of the admin creating the product.
+ * @param payload - The product data to be created.
+ * @returns The created product record.
+ */
+async function cerate(adminId: string, payload: TProductsCreate) {
 
-    const query = qb.build();
-    // TODO: implement full query with model-specific filters
-    const [data, total] = await Promise.all([
-      (prisma as any)['products'].findMany(query),
-      (prisma as any)['products'].count({ where: query.where }),
-    ]);
+  // Construct the product information with overridden properties
+  const productInfo = {
+    ...payload, // Spread the remaining properties from the payload
+    createdAdminId: adminId, // Override the createdAdminId with the provided adminId
+    equipmentId: `EQUIP-${uuid().split('-')[0]}` // Generate a unique equipment ID using UUID
+  };
 
-    return { data, meta: { page, limit, total } };
-  },
+  // Create a new product record in the database
+  const result = await prisma.products.create({
+    data: productInfo // Pass the constructed product information
+  });
 
-  async getById(id: string) {
-    const item = await (prisma as any)['products'].findUnique({ where: { id } });
-    if (!item) throw new NotFoundError('Product');
-    return item;
-  },
+  // Return the created product record
+  return result;
+}
 
-  async create(data: Record<string, unknown>, user: any) {
-    return (prisma as any)['products'].create({ data: { ...data, createdBy: user?.id } });
-  },
+/**
+ * Retrieves all product records based on dynamic query parameters.
+ * @param query - The query parameters for filtering, sorting, and pagination.
+ * @returns An object containing the result set and metadata.
+ */
+async function allInfo(query: Record<string, unknown>) {
+  // Create a new PrismaQueryBuilder instance to handle dynamic queries
+  const queryBuilder = new PrismaQueryBuilder(
+    {
+      findMany: (args) => prisma.products.findMany(args), // Method to find many products records
+      count: (args) => prisma.products.count(args),       // Method to count products records
+    },
+    query // Pass the query parameters to the query builder
+  );
 
-  async update(id: string, data: Record<string, unknown>) {
-    const existing = await (prisma as any)['products'].findUnique({ where: { id } });
-    if (!existing) throw new NotFoundError('Product');
-    return (prisma as any)['products'].update({ where: { id }, data });
-  },
+  // Define searchable fields for full-text search
+  const searchTerm = ['equipmentName', 'brandName', 'model', 'equipmentId', 'registrationNumber'];
 
-  async remove(id: string) {
-    const existing = await (prisma as any)['products'].findUnique({ where: { id } });
-    if (!existing) throw new NotFoundError('Product');
-    return (prisma as any)['products'].delete({ where: { id } });
-  },
+  // Define the relations to include in the query result
+  const include = {
+    createdAdminInfo: {
+      select: {
+        id: true,
+        mobile: true,
+        employeeType: true,
+        department: true,
+        designation: true,
+        officeLocation: true,
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: true
+          }
+        }
+      }
+    },
+    projects: true, // Include related projects
+    crews: true     // Include related crews
+  };
+
+  // Build and execute the query dynamically using the query builder methods
+  const result = await queryBuilder
+    .search(searchTerm)         // Apply full-text search based on the specified search terms
+    .filter(['category', 'status'])  // Apply filters based on the query parameters
+    .sort()                     // Apply sorting based on the query parameters
+    .paginate()                 // Apply pagination based on the query parameters
+    .includeRelations(include)  // Include specified relations in the result
+    .findMany();                // Execute the query to retrieve the data
+
+  // Retrieve metadata about the query such as total count
+  const meta = await queryBuilder.metaData();
+
+  type TProductMetaData = {
+    category: ProductCategory;
+    title: string;
+    assigned: string;
+    unassigned: string;
+    total: string;
+  };
+
+  const predefinedCategories = [
+    { category: ProductCategory.CIVIL, title: "Civil Equipment's" },
+    { category: ProductCategory.MARIN, title: "Marine Equipment's" },
+    { category: ProductCategory.ENGINEERING, title: "Engineering Service's" }
+  ];
+
+  const productInfoData = await prisma.products.aggregateRaw({
+    pipeline: [
+      {
+        $group: {
+          _id: "$category",
+          assigned: { $sum: { $cond: [{ $eq: ["$status", EquipmentStatus.WORKING] }, 1, 0] } },
+          unassigned: { $sum: { $cond: [{ $eq: ["$status", EquipmentStatus.RUNNING] }, 1, 0] } },
+          total: { $sum: 1 }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          category: "$_id",
+          assigned: 1,
+          unassigned: 1,
+          total: 1
+        }
+      }
+    ]
+  }) as unknown as Array<TProductMetaData> | null;
+
+  // Transform the result to match the required format
+  const formattedTabData = predefinedCategories.map(predefined => {
+    const data = productInfoData?.find((item: { category: ProductCategory }) => item.category === predefined.category) || { assigned: 0, unassigned: 0, total: 0 };
+    return {
+      category: predefined.category,
+      title: predefined.title,
+      assigned: data.assigned.toString(),
+      unassigned: data.unassigned.toString(),
+      total: data.total.toString()
+    };
+  });
+
+  // Return the result set and metadata
+  return { result, meta, productMetaData: formattedTabData };
+}
+
+/**
+ * Retrieves a single product record by its ID.
+ * @param productId - The ID of the product to retrieve.
+ * @returns The product record, including related data.
+ */
+async function singleInfo(productId: string) {
+  // Find a single product record by ID, throwing an error if not found
+  const result = await prisma.products.findUniqueOrThrow({
+    where: { id: productId }, // Filter by product ID
+    include: {
+      crews: true, // Include related crews
+      projects: true, // Include related projects
+      createdAdminInfo: { // Include related admin information
+        select: {
+          id: true,
+          mobile: true,
+          employeeType: true,
+          department: true,
+          designation: true,
+          officeLocation: true,
+          user: {
+            select: {
+              firstName: true,
+              lastName: true,
+              email: true,
+              profileImage: true
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Return the found product record
+  return result;
+}
+
+/**
+ * Updates an existing product record with new data.
+ * @param productId - The ID of the product to update.
+ * @param payload - The partial product data to update.
+ * @returns The updated product record.
+ */
+async function updateInfo(productId: string, payload: TProductsUpdate) {
+  // Update the product record by ID with the provided data
+  const result = await prisma.products.update({
+    where: { id: productId }, // Filter by product ID
+    data: payload // The data to update
+  });
+
+  // Return the updated product record
+  return result;
+}
+
+// Export the ProductService object containing all the service methods
+export const ProductService = {
+  cerate,
+  allInfo,
+  singleInfo,
+  updateInfo
 };

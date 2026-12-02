@@ -1,7 +1,19 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export const createRequestProductsSchema = z.object({
-  // TODO: Add validation fields for requestProducts
-}).passthrough();
+const requestProductsSchema = z.object({
+  productId: z.string(),
+  projectId: z.string(),
+  description: z.string(),
+  startDate: z.string(),
+  endDate: z.string()
+});
 
-export const updateRequestProductsSchema = createRequestProductsSchema.partial();
+const requestProductsStatusSchema = z.object({
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED']),
+  declineReason: z.string().optional()
+})
+
+export const RequestProductsValidation = {
+  requestProductsSchema,
+  requestProductsStatusSchema
+};

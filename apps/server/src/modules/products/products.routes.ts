@@ -1,107 +1,56 @@
-import { Router } from 'express';
-import { ProductController } from './products.controllers';
-import { authGuard } from '../../middlewares/authGuard';
+import { Router } from "express";
+import { authGuard } from "../../middlewares/authGuard";
+import validateRequest from "../../middlewares/validateRequest";
+import { ProductController } from "./products.controllers";
+import { ProductValidation } from "./products.validation";
 
-export const ProductRoutes: Router = Router();
-
-/**
- * @swagger
- * tags:
- *   name: Product
- *   description: Product management
- */
+// Create a new instance of Express Router
+export const ProductRoutes = Router();
 
 /**
- * @swagger
- * /products:
- *   get:
- *     summary: Get all products
- *     tags: [Product]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: page
- *         schema: { type: integer }
- *       - in: query
- *         name: limit
- *         schema: { type: integer }
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: List of products
+ * Route to create a new product.
+ * @route POST /create
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the productSchema.
+ * @returns {void}
  */
-ProductRoutes.get('/', authGuard('SUPER_ADMIN', 'ADMIN'), ProductController.getAll);
+ProductRoutes.post(
+  "/create",
+  authGuard("ADMIN", "SUPER_ADMIN"),
+  validateRequest(ProductValidation.productSchema),
+  ProductController.create
+);
 
 /**
- * @swagger
- * /products/{id}:
- *   get:
- *     summary: Get products by ID
- *     tags: [Product]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Product details
- *       404:
- *         description: Not found
+ * Route to get all products.
+ * @route GET /all
+ * @access Public.
+ * @returns {void}
  */
-ProductRoutes.get('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ProductController.getById);
+ProductRoutes.get("/all", ProductController.getAll);
 
 /**
- * @swagger
- * /products:
- *   post:
- *     summary: Create products
- *     tags: [Product]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Created
+ * Route to get a single product by ID.
+ * @route GET /:id
+ * @access Public.
+ * @param {string} id - The ID of the product to retrieve.
+ * @returns {void}
  */
-ProductRoutes.post('/', authGuard('SUPER_ADMIN', 'ADMIN'), ProductController.create);
+ProductRoutes.get("/:id", ProductController.getSingle);
 
 /**
- * @swagger
- * /products/{id}:
- *   patch:
- *     summary: Update products
- *     tags: [Product]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Updated
+ * Route to update a single product by ID.
+ * @route PATCH /:id/update
+ * @access Restricted to ADMIN and SUPER_ADMIN roles.
+ * @param {string} id - The ID of the product to update.
+ * @middleware authGuard - Middleware to check if the user has ADMIN or SUPER_ADMIN role.
+ * @middleware validateRequest - Middleware to validate the request body against the updateSchema.
+ * @returns {void}
  */
-ProductRoutes.patch('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ProductController.update);
-
-/**
- * @swagger
- * /products/{id}:
- *   delete:
- *     summary: Delete products
- *     tags: [Product]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Deleted
- */
-ProductRoutes.delete('/:id', authGuard('SUPER_ADMIN', 'ADMIN'), ProductController.remove);
+ProductRoutes.patch(
+  "/:id/update",
+  authGuard("ADMIN", "SUPER_ADMIN"),
+  validateRequest(ProductValidation.updateSchema),
+  ProductController.updateSingle
+);

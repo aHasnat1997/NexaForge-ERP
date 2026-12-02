@@ -1,33 +1,113 @@
-import { Request, Response } from 'express';
-import { asyncHandler } from '../../utils/handelAsyncReq';
-import { sendSuccess } from '../../utils/successResponse';
-import { RequestProductsServices } from './requestProducts.services';
-import { HTTPStatusCode } from '../../utils/httpCode';
+import { Request, Response } from "express";
+import handelAsyncReq from "../../utils/handelAsyncReq";
+import successResponse from "../../utils/successResponse";
+import { HTTPStatusCode } from "../../utils/httpCode";
+import { RequestProductsService } from "./requestProducts.services";
 
-export const RequestProductsController = {
-  getAll: asyncHandler(async (req: Request, res: Response) => {
-    const { page = 1, limit = 10, search } = req.query;
-    const result = await RequestProductsServices.getAll(Number(page), Number(limit), search as string);
-    sendSuccess(res, { message: 'RequestProducts list retrieved', data: result.data, meta: result.meta });
-  }),
+/**
+ * Handles the request to create requestProduct information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const create = handelAsyncReq(async (req: Request, res: Response) => {
+  // Retrieve the requestProduct information using the RequestProductsService
+  const result = await RequestProductsService.create(req.user.id, req.body);
 
-  getById: asyncHandler(async (req: Request, res: Response) => {
-    const result = await RequestProductsServices.getById(req.params['id']);
-    sendSuccess(res, { message: 'RequestProducts retrieved', data: result });
-  }),
+  // Send a success response with the retrieved requestProduct information
+  successResponse(res, {
+    message: 'Product Request created successfully.',
+    data: result,
+  }, HTTPStatusCode.Created);
+});
 
-  create: asyncHandler(async (req: Request, res: Response) => {
-    const result = await RequestProductsServices.create(req.body, (req as any).user);
-    sendSuccess(res, { statusCode: HTTPStatusCode.Created, message: 'RequestProducts created', data: result });
-  }),
+/**
+ * Handles the request to retrieve all requestProduct information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getAll = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the query from the request
+  const query = req.query;
+  // Retrieve the requestProduct information using the RequestProductsService
+  const result = await RequestProductsService.allInfo(query);
 
-  update: asyncHandler(async (req: Request, res: Response) => {
-    const result = await RequestProductsServices.update(req.params['id'], req.body);
-    sendSuccess(res, { message: 'RequestProducts updated', data: result });
-  }),
+  // Send a success response with the retrieved requestProduct information
+  successResponse(res, {
+    message: 'All product request found successfully.',
+    mete: result.meta,
+    data: result.result,
+  }, HTTPStatusCode.Ok);
+});
 
-  remove: asyncHandler(async (req: Request, res: Response) => {
-    await RequestProductsServices.remove(req.params['id']);
-    sendSuccess(res, { message: 'RequestProducts deleted', data: null });
-  }),
+/**
+ * Handles the request to retrieve all requestProduct for employee information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getAllOfEmployee = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the query from the request
+  const query = req.query;
+  const userId = req.user.id;
+  // Retrieve the requestProduct information using the RequestProductsService
+  const result = await RequestProductsService.allInfoOfEmployee(userId, query);
+
+  // Send a success response with the retrieved requestProduct information
+  successResponse(res, {
+    message: 'All your product request found successfully.',
+    mete: result.meta,
+    data: result.result,
+  }, HTTPStatusCode.Ok);
+});
+
+/**
+ * Handles the request to retrieve single requestProduct information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the requestProduct ID from the request parameters
+  const id = req.params.id;
+
+  // Retrieve the requestProduct information using the RequestProductsService
+  const result = await RequestProductsService.singleInfo(id);
+
+  // Send a success response with the retrieved requestProduct information
+  successResponse(res, {
+    message: 'Product Request info found successfully.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
+
+/**
+ * Handles the request to update requestProduct information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const updateStatus = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the requestProduct ID from the request parameters
+  const id = req.params.id;
+
+  // Extract the update data from the request body
+  const updateData = req.body;
+
+  // Extract the admin user id data from the request body
+  const adminId = req.user.id;
+
+  // Retrieve the requestProduct information using the RequestProductsService
+  const result = await RequestProductsService.declineOrAccept(adminId, id, updateData);
+
+  // Send a success response with the retrieved crew information
+  successResponse(res, {
+    message: 'Product Request status update successfully.',
+    data: result,
+  }, HTTPStatusCode.Ok);
+});
+
+// Export the RequestProduct Controller with the defined methods
+export const RequestProductController = {
+  create,
+  getAll,
+  getAllOfEmployee,
+  getSingle,
+  updateStatus
 };

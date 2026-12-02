@@ -1,84 +1,342 @@
 import prisma from '../../db';
 
-export const DashboardServices = {
-  async getStats() {
-    const [
-      totalProjects,
-      ongoingProjects,
-      completedProjects,
-      totalEmployees,
-      totalAdmins,
-      totalProjectManagers,
-      totalEngineers,
-      totalClients,
-      totalProducts,
-      pendingPayments,
-      approvedPayments,
-      pendingRequisitions,
-      pendingApplications,
-    ] = await Promise.all([
-      prisma.projects.count(),
-      prisma.projects.count({ where: { status: 'ON_GOING' } }),
-      prisma.projects.count({ where: { status: 'Completed' } }),
-      prisma.admins.count() + prisma.engineers.count() + prisma.projectManagers.count(),
-      prisma.admins.count(),
-      prisma.projectManagers.count(),
-      prisma.engineers.count(),
-      prisma.clients.count(),
-      prisma.products.count(),
-      prisma.payments.count({ where: { status: 'PENDING' } }),
-      prisma.payments.count({ where: { status: 'APPROVED' } }),
-      prisma.requisitions.count({ where: { status: 'PENDING' } }),
-      prisma.applications.count({ where: { status: 'PENDING' } }),
-    ]);
+async function admin(userId: string) {
+  const now = new Date();
+  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
 
-    return {
-      projects: { total: totalProjects, ongoing: ongoingProjects, completed: completedProjects },
-      employees: {
-        total: totalEmployees,
-        admins: totalAdmins,
-        projectManagers: totalProjectManagers,
-        engineers: totalEngineers,
+  const adminRecord = await prisma.admins.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+
+  const [
+    totalEmployees,
+    totalApplications,
+    lastMonthApplications,
+    currentMonthApplications,
+    totalRequisitions,
+    lastMonthRequisitions,
+    currentMonthRequisitions,
+    totalProducts,
+    lastMonthProducts,
+    currentMonthProducts,
+    ongoingClients,
+    activeProjects,
+    adminSchedule,
+  ] = await prisma.$transaction([
+    prisma.users.aggregate({
+      where: {
+        role: { in: ['SUPER_ADMIN', 'ADMIN', 'PROJECT_MANAGER', 'ENGINEER'] },
+        isDeleted: false,
       },
-      clients: totalClients,
-      products: totalProducts,
-      payments: { pending: pendingPayments, approved: approvedPayments },
-      requisitions: { pending: pendingRequisitions },
-      applications: { pending: pendingApplications },
-    };
-  },
+      _count: { _all: true },
+    }),
 
-  async getRecentActivities() {
-    const [recentPayments, recentRequisitions, recentApplications, recentProjects] =
-      await Promise.all([
-        prisma.payments.findMany({
-          take: 5,
-          orderBy: { createdAt: 'desc' },
-          select: { id: true, title: true, amount: true, status: true, createdAt: true },
-        }),
-        prisma.requisitions.findMany({
-          take: 5,
-          orderBy: { createdAt: 'desc' },
-          select: { id: true, title: true, amount: true, status: true, createdAt: true },
-        }),
-        prisma.applications.findMany({
-          take: 5,
-          orderBy: { createdAt: 'desc' },
+    prisma.applications.aggregate({
+      _count: { _all: true },
+    }),
+
+    prisma.applications.aggregate({
+      _count: { _all: true },
+      where: { createdAt: { gte: lastMonthStart, lte: lastMonthEnd } },
+    }),
+
+    prisma.applications.aggregate({
+      _count: { _all: true },
+      where: { createdAt: { gte: currentMonthStart } },
+    }),
+
+    prisma.requisitions.aggregate({
+      _count: { _all: true },
+    }),
+
+    prisma.requisitions.aggregate({
+      _count: { _all: true },
+      where: { createdAt: { gte: lastMonthStart, lte: lastMonthEnd } },
+    }),
+
+    prisma.requisitions.aggregate({
+      _count: { _all: true },
+      where: { createdAt: { gte: currentMonthStart } },
+    }),
+
+    prisma.products.aggregate({
+      _count: { _all: true },
+    }),
+
+    prisma.products.aggregate({
+      _count: { _all: true },
+      where: { createdAt: { gte: lastMonthStart, lte: lastMonthEnd } },
+    }),
+
+    prisma.products.aggregate({
+      _count: { _all: true },
+      where: { createdAt: { gte: currentMonthStart } },
+    }),
+
+    prisma.clients.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      include: {
+        user: {
           select: {
             id: true,
-            subject: true,
-            applicationType: true,
-            status: true,
-            createdAt: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            profileImage: true,
           },
-        }),
-        prisma.projects.findMany({
-          take: 5,
+        },
+        projects: {
+          select: {
+            id: true,
+            projectName: true,
+            status: true,
+          },
+          take: 1,
           orderBy: { createdAt: 'desc' },
-          select: { id: true, projectName: true, status: true, createdAt: true },
-        }),
-      ]);
+        },
+      },
+    }),
 
-    return { recentPayments, recentRequisitions, recentApplications, recentProjects };
-  },
+    prisma.projects.findMany({
+      where: {
+        status: { in: ['In_Process', 'ON_GOING'] },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+      include: {
+        projectManager: {
+          select: {
+            id: true,
+            user: {
+              select: {
+                firstName: true,
+                lastName: true,
+                email: true,
+              },
+            },
+          },
+        },
+        client: {
+          select: {
+            id: true,
+            user: {
+              select: {
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            products: true,
+            engineers: true,
+          },
+        },
+      },
+    }),
+
+    prisma.adminSchedule.findMany({
+      where: adminRecord ? { adminId: adminRecord.id } : undefined,
+      orderBy: { startDate: 'asc' },
+      take: 8,
+    }),
+  ]);
+
+  return {
+    totalEmployees: totalEmployees._count._all,
+    totalApplications: totalApplications._count._all,
+    applicationChange: currentMonthApplications._count._all - lastMonthApplications._count._all,
+    totalRequisitions: totalRequisitions._count._all,
+    requisitionChange: currentMonthRequisitions._count._all - lastMonthRequisitions._count._all,
+    totalProducts: totalProducts._count._all,
+    productChange: currentMonthProducts._count._all - lastMonthProducts._count._all,
+    ongoingClients,
+    activeProjects,
+    adminSchedule,
+  };
+}
+
+async function projectManager(userId: string) {
+  const pmRecord = await prisma.users.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      projectManagers: {
+        select: { id: true },
+      },
+    },
+  });
+
+  const pmId = pmRecord.projectManagers?.id;
+
+  const [
+    totalRequisitions,
+    totalProducts,
+    totalPayments,
+    totalApplications,
+    lastTwoPayments,
+    lastTwoApplications,
+    lastThreeProjects,
+    lastNineProjectGalleryItems,
+  ] = await prisma.$transaction([
+    prisma.requisitions.aggregate({
+      where: { requestEmployeeId: userId },
+      _count: { _all: true },
+    }),
+
+    prisma.products.aggregate({
+      _count: { _all: true },
+    }),
+
+    prisma.payments.aggregate({
+      where: { requestEmployeeId: userId },
+      _count: { _all: true },
+    }),
+
+    prisma.applications.aggregate({
+      where: { applicationEmployeeId: userId },
+      _count: { _all: true },
+    }),
+
+    prisma.payments.findMany({
+      where: { requestEmployeeId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+      include: { project: { select: { projectName: true } } },
+    }),
+
+    prisma.applications.findMany({
+      where: { applicationEmployeeId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+    }),
+
+    prisma.projects.findMany({
+      where: pmId ? { projectManagerId: pmId } : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      include: {
+        client: {
+          select: { user: { select: { firstName: true, lastName: true } } },
+        },
+        _count: { select: { products: true, engineers: true } },
+      },
+    }),
+
+    prisma.projectGallery.findMany({
+      where: { uploaderId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 9,
+      include: { project: { select: { projectName: true } } },
+    }),
+  ]);
+
+  return {
+    totalRequisitions: totalRequisitions._count._all,
+    totalProducts: totalProducts._count._all,
+    totalPayments: totalPayments._count._all,
+    totalApplications: totalApplications._count._all,
+    lastTwoPayments,
+    lastTwoApplications,
+    lastThreeProjects,
+    lastNineProjectGalleryItems,
+  };
+}
+
+async function engineer(userId: string) {
+  const engRecord = await prisma.users.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      engineers: {
+        select: { id: true },
+      },
+    },
+  });
+
+  const engineerId = engRecord.engineers?.id;
+
+  const [
+    totalRequisitions,
+    totalProducts,
+    totalPayments,
+    totalApplications,
+    lastTwoPayments,
+    lastTwoApplications,
+    lastThreeProjects,
+    lastNineProjectGalleryItems,
+  ] = await prisma.$transaction([
+    prisma.requisitions.aggregate({
+      where: { requestEmployeeId: userId },
+      _count: { _all: true },
+    }),
+
+    prisma.products.aggregate({
+      _count: { _all: true },
+    }),
+
+    prisma.payments.aggregate({
+      where: { requestEmployeeId: userId },
+      _count: { _all: true },
+    }),
+
+    prisma.applications.aggregate({
+      where: { applicationEmployeeId: userId },
+      _count: { _all: true },
+    }),
+
+    prisma.payments.findMany({
+      where: { requestEmployeeId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+      include: { project: { select: { projectName: true } } },
+    }),
+
+    prisma.applications.findMany({
+      where: { applicationEmployeeId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+    }),
+
+    prisma.projects.findMany({
+      where: engineerId
+        ? { engineers: { some: { engineerId } } }
+        : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      include: {
+        projectManager: {
+          select: { user: { select: { firstName: true, lastName: true } } },
+        },
+        _count: { select: { products: true, engineers: true } },
+      },
+    }),
+
+    prisma.projectGallery.findMany({
+      where: { uploaderId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 9,
+      include: { project: { select: { projectName: true } } },
+    }),
+  ]);
+
+  return {
+    totalRequisitions: totalRequisitions._count._all,
+    totalProducts: totalProducts._count._all,
+    totalPayments: totalPayments._count._all,
+    totalApplications: totalApplications._count._all,
+    lastTwoPayments,
+    lastTwoApplications,
+    lastThreeProjects,
+    lastNineProjectGalleryItems,
+  };
+}
+
+export const DashboardService = {
+  admin,
+  projectManager,
+  engineer,
 };

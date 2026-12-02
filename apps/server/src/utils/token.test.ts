@@ -1,24 +1,36 @@
 import { describe, it, expect } from 'bun:test';
-import { generateAccessToken, generateRefreshToken } from './token';
+import { Token } from './token';
 
 describe('Token Utilities (Bun Test)', () => {
+  const secret = 'nexaforge_test_secret_key_for_unit_tests_2026';
   const samplePayload = {
     id: 'user_123456789',
-    email: 'admin@nexaforge.com',
+    firstName: 'Marcus',
+    lastName: 'Vance',
+    email: 'admin@nexaforge.io',
     role: 'ADMIN',
   };
 
-  it('should generate a valid JWT access token', () => {
-    const token = generateAccessToken(samplePayload);
+  it('should sign and verify a valid JWT token', () => {
+    const token = Token.sign(samplePayload, secret, '1h');
     expect(token).toBeDefined();
-    expect(typeof token).toBe('string');
     expect(token.split('.')).toHaveLength(3);
+
+    const verified = Token.verify(token, secret) as typeof samplePayload;
+    expect(verified.email).toBe(samplePayload.email);
+    expect(verified.role).toBe('ADMIN');
   });
 
-  it('should generate a valid JWT refresh token', () => {
-    const refreshToken = generateRefreshToken(samplePayload);
-    expect(refreshToken).toBeDefined();
-    expect(typeof refreshToken).toBe('string');
-    expect(refreshToken.split('.')).toHaveLength(3);
+  it('should decode token payload without secret', () => {
+    const token = Token.sign(samplePayload, secret, '1h');
+    const decoded = Token.decode(token) as typeof samplePayload;
+    expect(decoded.id).toBe(samplePayload.id);
+  });
+
+  it('should track blacklisted tokens', () => {
+    const token = Token.sign(samplePayload, secret, '1h');
+    expect(Token.isTokenBlacklisted(token)).toBe(true);
+    Token.blacklist(token);
+    expect(Token.isTokenBlacklisted(token)).toBe(false);
   });
 });

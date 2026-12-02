@@ -1,56 +1,155 @@
 'use client';
 
-import { Box, Card, CardContent, Stack, Typography, Chip } from '@mui/material';
-import FolderIcon from '@mui/icons-material/Folder';
-import PaymentsIcon from '@mui/icons-material/Payments';
-import AssignmentIcon from '@mui/icons-material/Assignment';
-import InventoryIcon from '@mui/icons-material/Inventory';
-
-const stats = [
-  { icon: <FolderIcon />, title: 'My Projects', count: 8, color: '#0F766E', bgColor: '#F0FDF9' },
-  { icon: <PaymentsIcon />, title: 'Pending Payments', count: 3, color: '#D97706', bgColor: '#FFFBEB' },
-  { icon: <AssignmentIcon />, title: 'Requisitions', count: 5, color: '#7C3AED', bgColor: '#F5F3FF' },
-  { icon: <InventoryIcon />, title: 'Equipment Requests', count: 2, color: '#0369A1', bgColor: '#F0F9FF' },
-];
+import { Box, Button, Grid2, Skeleton, Stack, Typography } from '@mui/material';
+import Link from 'next/link';
+import RequisitionIcon from '@/assets/icons/requisition.svg';
+import ProductIcon from '@/assets/icons/product.svg';
+import PaymentIcon from '@/assets/icons/payment.svg';
+import ApplicationIcon from '@/assets/icons/application.svg';
+import NFDataTable from '../../components/ui/NFDataTable';
+import { useProjectManagerDashboardQuery } from '@/redux/api/endpoints/dashboardsApi';
+import dayjs from 'dayjs';
 
 export default function ProjectManagerDashboard() {
+  const { data: dashboardRes, isLoading } = useProjectManagerDashboardQuery(undefined);
+  const dashboard = dashboardRes?.data;
+
+  const stats = [
+    {
+      icon: <RequisitionIcon />,
+      title: 'My Requisitions',
+      count: dashboard?.totalRequisitions ?? 0,
+    },
+    {
+      icon: <ProductIcon />,
+      title: 'Fleet Equipment',
+      count: dashboard?.totalProducts ?? 0,
+    },
+    {
+      icon: <PaymentIcon />,
+      title: 'Payment Claims',
+      count: dashboard?.totalPayments ?? 0,
+    },
+    {
+      icon: <ApplicationIcon />,
+      title: 'My Applications',
+      count: dashboard?.totalApplications ?? 0,
+    },
+  ];
+
+  const projectsTable = (dashboard?.lastThreeProjects || []).map((p: any) => ({
+    projectName: p.projectName,
+    client: p?.client?.user
+      ? `${p.client.user.firstName} ${p.client.user.lastName}`
+      : 'Enterprise Client',
+    equipment: p?._count?.products ?? 0,
+    dueDate: p?.estimatedEndDate ? dayjs(p.estimatedEndDate).format('MMM DD, YYYY') : 'Ongoing',
+    status: (p.status || '').replace(/_/g, ' '),
+  }));
+
+  const paymentsTable = (dashboard?.lastTwoPayments || []).map((pay: any) => ({
+    title: pay.title,
+    project: pay?.project?.projectName || 'Project',
+    amount: `$${Number(pay.amount || 0).toLocaleString()}`,
+    status: pay.status,
+  }));
+
   return (
     <Box>
-      <Stack justifyContent="space-between" alignItems="flex-start" mb={3}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>Project Manager Dashboard</Typography>
-          <Typography color="text.secondary" fontSize="0.875rem">
-            Manage your projects and team activities
-          </Typography>
-        </Box>
-      </Stack>
-
-      <Stack gap="1.5rem" flexWrap="wrap">
-        {stats.map((stat, i) => (
-          <Card key={i} sx={{ flex: '1 1 200px', minWidth: 180 }}>
-            <CardContent>
-              <Stack gap={1} alignItems="center" mb={1}>
-                <Box sx={{ width: 40, height: 40, borderRadius: '0.75rem', bgcolor: stat.bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', color: stat.color }}>
-                  {stat.icon}
-                </Box>
-                <Typography fontSize="0.875rem" color="text.secondary" fontWeight={500}>
-                  {stat.title}
-                </Typography>
-              </Stack>
-              <Typography fontSize="2rem" fontWeight={700}>{stat.count}</Typography>
-            </CardContent>
-          </Card>
+      <Grid2 container spacing="1.5rem">
+        {stats.map((item, i) => (
+          <Grid2
+            key={i}
+            size={{ xs: 12, sm: 6, md: 3 }}
+            sx={{
+              border: '.5px solid',
+              borderColor: 'grey.400',
+              borderRadius: '1rem',
+              p: '1.25rem',
+              bgcolor: 'background.paper',
+            }}
+          >
+            <Stack gap="0.75rem" alignItems="center">
+              <Box color="primary.main">{item.icon}</Box>
+              <Typography fontWeight={500}>{item.title}</Typography>
+            </Stack>
+            {isLoading ? (
+              <Skeleton width={60} height={42} sx={{ mt: 1 }} />
+            ) : (
+              <Typography fontSize="2rem" fontWeight={700} mt="0.5rem">
+                {item.count}
+              </Typography>
+            )}
+          </Grid2>
         ))}
-      </Stack>
+      </Grid2>
 
-      <Card sx={{ mt: '1.5rem' }}>
-        <CardContent>
-          <Typography fontSize="1.125rem" fontWeight={700} mb={2}>Recent Activity</Typography>
-          <Typography color="text.secondary" fontSize="0.875rem">
-            No recent activity to show. Start by viewing your assigned projects.
+      <Box
+        mt="1.5rem"
+        sx={{
+          border: '.5px solid',
+          borderColor: 'grey.400',
+          borderRadius: '1rem',
+          p: '1.25rem',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Stack justifyContent="space-between" alignItems="center" mb="1rem">
+          <Typography fontSize="1.25rem" fontWeight={700}>
+            My Assigned Projects
           </Typography>
-        </CardContent>
-      </Card>
+          <Link href="/dashboard/project_manager/all-projects">
+            <Button variant="outlined">View All</Button>
+          </Link>
+        </Stack>
+        {isLoading ? (
+          <Skeleton variant="rectangular" height={150} />
+        ) : (
+          <NFDataTable
+            data={projectsTable}
+            columns={[
+              { label: 'Project Name', field: 'projectName' },
+              { label: 'Client', field: 'client' },
+              { label: 'Equipment', field: 'equipment' },
+              { label: 'Target End', field: 'dueDate' },
+              { label: 'Status', field: 'status' },
+            ]}
+          />
+        )}
+      </Box>
+
+      <Box
+        mt="1.5rem"
+        sx={{
+          border: '.5px solid',
+          borderColor: 'grey.400',
+          borderRadius: '1rem',
+          p: '1.25rem',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Stack justifyContent="space-between" alignItems="center" mb="1rem">
+          <Typography fontSize="1.25rem" fontWeight={700}>
+            Recent Payment Requests
+          </Typography>
+          <Link href="/dashboard/project_manager/payment">
+            <Button variant="outlined">View All</Button>
+          </Link>
+        </Stack>
+        {isLoading ? (
+          <Skeleton variant="rectangular" height={120} />
+        ) : (
+          <NFDataTable
+            data={paymentsTable}
+            columns={[
+              { label: 'Title', field: 'title' },
+              { label: 'Project', field: 'project' },
+              { label: 'Amount', field: 'amount' },
+              { label: 'Status', field: 'status' },
+            ]}
+          />
+        )}
+      </Box>
     </Box>
   );
 }

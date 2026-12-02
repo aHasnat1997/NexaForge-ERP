@@ -1,36 +1,118 @@
-import { baseApi } from '../baseApi';
+import { baseApi } from "../baseApi";
 
 const employeesApi = baseApi.injectEndpoints({
-  endpoints: (builder) => ({
-    getEmployees: builder.query<
-      { success: boolean; data: unknown[]; meta?: { page: number; limit: number; total: number } },
-      { page?: number; limit?: number; search?: string; role?: string }
-    >({
-      query: (params) => ({ url: '/admin', params }),
-      providesTags: ['Admin'],
+  endpoints: (build) => ({
+    allEmployees: build.query({
+      query: (params) => ({
+        method: "GET",
+        url: "/admin/employee/all",
+        params,
+      }),
+      providesTags: ["employees"],
     }),
-    getEmployee: builder.query<{ success: boolean; data: unknown }, string>({
-      query: (id) => `/admin/${id}`,
-      providesTags: (_r, _e, id) => [{ type: 'Admin', id }],
+
+    allProjectManagers: build.query({
+      query: (params) => ({
+        method: "GET",
+        url: "/project-manager/all",
+        params,
+      }),
+      providesTags: ["employees"],
     }),
-    createEmployee: builder.mutation<{ success: boolean; data: unknown }, Record<string, unknown>>({
-      query: (body) => ({ url: '/admin', method: 'POST', body }),
-      invalidatesTags: ['Admin'],
+
+    allEngineers: build.query({
+      query: (params) => ({
+        method: "GET",
+        url: "/engineer/all",
+        params,
+      }),
+      providesTags: ["employees"],
     }),
-    updateEmployee: builder.mutation<
-      { success: boolean; data: unknown },
-      { id: string; data: Record<string, unknown> }
-    >({
-      query: ({ id, data }) => ({ url: `/admin/${id}`, method: 'PATCH', body: data }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Admin', id }],
+
+    singleEmployees: build.query({
+      query: (id) => ({
+        method: "GET",
+        url: `/admin/employee/${id}`,
+      }),
+      providesTags: ["employees"],
+    }),
+
+    crateAdmin: build.mutation({
+      query: (data) => ({
+        method: "POST",
+        url: "/user/registration/admin",
+        data: data,
+      }),
+      invalidatesTags: ["employees"],
+    }),
+
+    crateProjectManager: build.mutation({
+      query: (data) => ({
+        method: "POST",
+        url: "/user/registration/project-manager",
+        data: data,
+      }),
+      invalidatesTags: ["employees"],
+    }),
+
+    crateEngineer: build.mutation({
+      query: (data) => ({
+        method: "POST",
+        url: "/user/registration/engineer",
+        data: data,
+      }),
+      invalidatesTags: ["employees"],
+    }),
+
+    updateAdmin: build.mutation({
+      query: ({ data, userId }) => ({
+        method: "PATCH",
+        url: `/admin/${userId}/update`,
+        data: data,
+      }),
+      invalidatesTags: ["employees"],
+    }),
+
+    updateEngineer: build.mutation({
+      query: ({ data, userId }) => ({
+        method: "PATCH",
+        url: `/engineer/${userId}/update`,
+        data: data,
+      }),
+      invalidatesTags: ["employees"],
+    }),
+
+    updateProjectManager: build.mutation({
+      query: ({ data, userId }) => ({
+        method: "PATCH",
+        url: `/project-manager/${userId}/update`,
+        data: data,
+      }),
+      invalidatesTags: ["employees"],
+    }),
+
+    softDeleteEmployee: build.mutation({
+      query: ({ userId, isDeleted = true }: { userId: string; isDeleted?: boolean }) => ({
+        method: "DELETE",
+        url: `/user/${userId}/soft-delete`,
+        data: { isDeleted },
+      }),
+      invalidatesTags: ["employees", "dashboards"],
     }),
   }),
-  overrideExisting: false,
 });
 
 export const {
-  useGetEmployeesQuery,
-  useGetEmployeeQuery,
-  useCreateEmployeeMutation,
-  useUpdateEmployeeMutation,
+  useAllEmployeesQuery,
+  useAllProjectManagersQuery,
+  useAllEngineersQuery,
+  useSingleEmployeesQuery,
+  useCrateAdminMutation,
+  useCrateProjectManagerMutation,
+  useCrateEngineerMutation,
+  useUpdateAdminMutation,
+  useUpdateEngineerMutation,
+  useUpdateProjectManagerMutation,
+  useSoftDeleteEmployeeMutation,
 } = employeesApi;
+export default employeesApi;

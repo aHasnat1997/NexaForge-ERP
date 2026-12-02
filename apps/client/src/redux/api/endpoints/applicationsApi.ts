@@ -1,43 +1,58 @@
-import { baseApi } from '../baseApi';
+import { baseApi } from "../baseApi";
 
 const applicationsApi = baseApi.injectEndpoints({
-  endpoints: (builder) => ({
-    getApplications: builder.query<
-      { success: boolean; data: unknown[]; meta?: { page: number; limit: number; total: number } },
-      { page?: number; limit?: number; status?: string; type?: string }
-    >({
-      query: (params) => ({ url: '/application', params }),
-      providesTags: ['Application'],
-    }),
-    createApplication: builder.mutation<
-      { success: boolean; data: unknown },
-      Record<string, unknown>
-    >({
-      query: (body) => ({ url: '/application', method: 'POST', body }),
-      invalidatesTags: ['Application'],
-    }),
-    approveApplication: builder.mutation<{ success: boolean }, string>({
-      query: (id) => ({ url: `/application/${id}/approve`, method: 'PATCH' }),
-      invalidatesTags: ['Application'],
-    }),
-    rejectApplication: builder.mutation<
-      { success: boolean },
-      { id: string; declineReason: string }
-    >({
-      query: ({ id, declineReason }) => ({
-        url: `/application/${id}/reject`,
-        method: 'PATCH',
-        body: { declineReason },
+  endpoints: (build) => ({
+    allApplications: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/application/all',
+        params
       }),
-      invalidatesTags: ['Application'],
+      providesTags: ['applications']
     }),
-  }),
-  overrideExisting: false,
+
+    singleApplications: build.query({
+      query: (id) => ({
+        method: 'GET',
+        url: `/application/${id}`,
+      }),
+      providesTags: ['applications']
+    }),
+
+    myApplications: build.query({
+      query: (params) => ({
+        method: 'GET',
+        url: '/application/all/my',
+        params
+      }),
+      providesTags: ['applications']
+    }),
+
+    crateApplication: build.mutation({
+      query: (data) => ({
+        method: 'POST',
+        url: '/application/create',
+        data: data
+      }),
+      invalidatesTags: ['applications']
+    }),
+
+    applicationStatusUpdate: build.mutation({
+      query: ({ applicationId, data }) => ({
+        method: 'PATCH',
+        url: `/application/${applicationId}/update/status`,
+        data
+      }),
+      invalidatesTags: ['applications']
+    }),
+  })
 });
 
 export const {
-  useGetApplicationsQuery,
-  useCreateApplicationMutation,
-  useApproveApplicationMutation,
-  useRejectApplicationMutation,
+  useAllApplicationsQuery,
+  useSingleApplicationsQuery,
+  useMyApplicationsQuery,
+  useCrateApplicationMutation,
+  useApplicationStatusUpdateMutation
 } = applicationsApi;
+export default applicationsApi;

@@ -1,33 +1,84 @@
-import { Request, Response } from 'express';
-import { asyncHandler } from '../../utils/handelAsyncReq';
-import { sendSuccess } from '../../utils/successResponse';
-import { ClientServices } from './clients.services';
-import { HTTPStatusCode } from '../../utils/httpCode';
+import { Request, Response } from "express";
+import handelAsyncReq from "../../utils/handelAsyncReq";
+import successResponse from "../../utils/successResponse";
+import { HTTPStatusCode } from "../../utils/httpCode";
+import { ClientService } from "./clients.services";
 
+/**
+ * Handles the request to retrieve all client information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getAll = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the query from the request
+  const query = req.query;
+  // Retrieve the user's profile information using the UserService
+  const result = await ClientService.allData(query);
+
+  // Send a success response with the retrieved profile information
+  successResponse(
+    res,
+    {
+      message: "All client found successfully.",
+      mete: result.meta,
+      data: result.result,
+    },
+    HTTPStatusCode.Ok
+  );
+});
+
+/**
+ * Handles the request to retrieve single client information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the client ID from the request parameters
+  const id = req.params.id;
+
+  // Retrieve the user's profile information using the UserService
+  const result = await ClientService.singleData(id as string);
+
+  // Send a success response with the retrieved profile information
+  successResponse(
+    res,
+    {
+      message: "Client info found successfully.",
+      data: result,
+    },
+    HTTPStatusCode.Ok
+  );
+});
+
+/**
+ * Handles the request to update client information.
+ * @param req - Express request object
+ * @param res - Express response object
+ */
+const updateSingle = handelAsyncReq(async (req: Request, res: Response) => {
+  // Extract the user ID from the request parameters
+  const id = req.params.userId;
+
+  // Extract the update data from the request body
+  const updateData = req.body;
+
+  // Retrieve the user's profile information using the UserService
+  const result = await ClientService.updateData(id, updateData);
+
+  // Send a success response with the retrieved profile information
+  successResponse(
+    res,
+    {
+      message: "Update client info successfully.",
+      data: result,
+    },
+    HTTPStatusCode.Ok
+  );
+});
+
+// Export the clientController with the defined methods
 export const ClientController = {
-  getAll: asyncHandler(async (req: Request, res: Response) => {
-    const { page = 1, limit = 10, search } = req.query;
-    const result = await ClientServices.getAll(Number(page), Number(limit), search as string);
-    sendSuccess(res, { message: 'Client list retrieved', data: result.data, meta: result.meta });
-  }),
-
-  getById: asyncHandler(async (req: Request, res: Response) => {
-    const result = await ClientServices.getById(req.params['id']);
-    sendSuccess(res, { message: 'Client retrieved', data: result });
-  }),
-
-  create: asyncHandler(async (req: Request, res: Response) => {
-    const result = await ClientServices.create(req.body, (req as any).user);
-    sendSuccess(res, { statusCode: HTTPStatusCode.Created, message: 'Client created', data: result });
-  }),
-
-  update: asyncHandler(async (req: Request, res: Response) => {
-    const result = await ClientServices.update(req.params['id'], req.body);
-    sendSuccess(res, { message: 'Client updated', data: result });
-  }),
-
-  remove: asyncHandler(async (req: Request, res: Response) => {
-    await ClientServices.remove(req.params['id']);
-    sendSuccess(res, { message: 'Client deleted', data: null });
-  }),
+  getAll,
+  getSingle,
+  updateSingle,
 };
