@@ -44,7 +44,7 @@ const getAll = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Retrieve the media information using the MediaService
-  const result = await MediaService.singleInfo(req.params.id);
+  const result = await MediaService.singleInfo(req.params.id as string);
 
   // Send a success response with the retrieved media information
   successResponse(res, {
@@ -60,7 +60,7 @@ const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const editOne = handelAsyncReq(async (req: Request, res: Response) => {
   // Update the media information using the MediaService
-  const result = await MediaService.edit(req.user.id, req.params.id, req.body);
+  const result = await MediaService.edit(req.user.id, req.params.id as string, req.body);
 
   // Send a success response with the retrieved media information
   successResponse(res, {
@@ -76,7 +76,7 @@ const editOne = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const comment = handelAsyncReq(async (req: Request, res: Response) => {
   // Add comment using the MediaService
-  const result = await MediaService.addComment(req.user.id, req.params.id, req.body);
+  const result = await MediaService.addComment(req.user.id, req.params.id as string, req.body);
 
   // Send a success response with the retrieved media information
   successResponse(res, {
@@ -92,7 +92,7 @@ const comment = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const deleteComment = handelAsyncReq(async (req: Request, res: Response) => {
   // Delete comment using the MediaService
-  const result = await MediaService.deleteComment(req.user.id, req.params.id);
+  const result = await MediaService.deleteComment(req.user.id, req.params.id as string);
 
   // Send a success response with the retrieved media comment information
   successResponse(res, {
@@ -108,7 +108,7 @@ const deleteComment = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const deleteOne = handelAsyncReq(async (req: Request, res: Response) => {
   // Delete media using the MediaService
-  const result = await MediaService.deleteSingle(req.user.id, req.params.id);
+  const result = await MediaService.deleteSingle(req.user.id, req.params.id as string);
 
   // Send a success response with the retrieved media information
   successResponse(res, {

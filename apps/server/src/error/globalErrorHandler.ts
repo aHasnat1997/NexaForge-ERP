@@ -23,8 +23,8 @@ export const globalErrorHandler = (
     return res.status(422).json({
       success: false,
       message: 'Validation error',
-      errors: err.errors.map((e) => ({ field: e.path.join('.'), message: e.message })),
-      error: { message: err.errors[0]?.message || 'Validation error' },
+      errors: err.issues.map((e) => ({ field: e.path.join('.'), message: e.message })),
+      error: { message: err.issues[0]?.message || 'Validation error' },
     });
   }
 

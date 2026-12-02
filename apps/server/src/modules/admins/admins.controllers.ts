@@ -30,7 +30,7 @@ const getAllEmployee = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingleEmployeeData = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the user ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Retrieve the user's profile information using the AdminService
   const result = await AdminService.singleEmployeeData(id as string);
@@ -68,7 +68,7 @@ const getAll = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the admin ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Retrieve the user's profile information using the AdminService
   const result = await AdminService.singleData(id as string);
@@ -87,7 +87,7 @@ const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const updateSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the user ID from the request parameters
-  const id = req.params.userId;
+  const id = req.params.userId as string;
 
   // Extract the update data from the request body
   const updateData = req.body;

@@ -50,7 +50,7 @@ const getAll = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Retrieve single project information using the ProjectService
   const result = await ProjectService.singleInfo(id);
@@ -86,7 +86,7 @@ const getAllEmployeeProjects = handelAsyncReq(async (req: Request, res: Response
  */
 const updateSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Extract the update data from the request body
   const updateData = req.body;
@@ -108,7 +108,7 @@ const updateSingle = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const addEngineer = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const projectId = req.params.id;
+  const projectId = req.params.id as string;
 
   // Extract the engineer id's from the request body
   const engineerIds = req.body?.engineerIds as string[];
@@ -136,7 +136,7 @@ const addEngineer = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const removeEngineer = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const projectId = req.params.id;
+  const projectId = req.params.id as string;
 
   // Extract the engineer id from the request body
   const engineerId = req.body?.engineerId;
@@ -158,7 +158,7 @@ const removeEngineer = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const addProduct = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const projectId = req.params.id;
+  const projectId = req.params.id as string;
 
   // Extract the product id's from the request body
   const productIds = req.body?.productIds as string[];
@@ -186,7 +186,7 @@ const addProduct = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const removeProduct = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const projectId = req.params.id;
+  const projectId = req.params.id as string;
 
   // Extract the product id from the request body
   const productId = req.body?.productId;

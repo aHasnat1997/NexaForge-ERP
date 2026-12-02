@@ -1,13 +1,13 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
-import { AnyZodObject } from "zod";
+import { ZodTypeAny } from "zod";
 
 /**
  * Middleware function to validate incoming request body against a Zod schema.
  *
- * @param {AnyZodObject} schema - The Zod schema object to validate against.
+ * @param {ZodTypeAny} schema - The Zod schema object to validate against.
  * @returns {RequestHandler} - Express middleware function.
  */
-const validateRequest = (schema: AnyZodObject): RequestHandler =>
+const validateRequest = (schema: ZodTypeAny): RequestHandler =>
   /**
    * Express middleware function to validate incoming request body.
    *

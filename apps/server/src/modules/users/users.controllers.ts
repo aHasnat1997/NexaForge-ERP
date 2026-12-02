@@ -213,7 +213,7 @@ const userProfile = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const userActiveStatusUpdate = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the userId from the request parameters
-  const userId = req.params.userId;
+  const userId = req.params.userId as string;
 
   // Extract the isActive status from the request body
   const userData = req.body.isActive;
@@ -235,7 +235,7 @@ const userActiveStatusUpdate = handelAsyncReq(async (req: Request, res: Response
  */
 const userSoftDeleted = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the userId from the request parameters
-  const userId = req.params.userId;
+  const userId = req.params.userId as string;
 
   // Extract the isDeleted status from the request body
   const userData = req.body.isDeleted;

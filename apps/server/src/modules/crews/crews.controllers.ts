@@ -46,7 +46,7 @@ const getAll = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the crew ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Retrieve the user's profile information using the UserService
   const result = await CrewService.singleInfo(id);
@@ -65,7 +65,7 @@ const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const updateSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the crew ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Extract the update data from the request body
   const updateData = req.body;

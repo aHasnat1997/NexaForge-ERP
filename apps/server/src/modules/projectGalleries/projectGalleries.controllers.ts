@@ -54,7 +54,7 @@ const getAll = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the project ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Retrieve single project gallery information using the ProjectGalleryService
   const result = await ProjectGalleryService.single(id);
@@ -73,7 +73,7 @@ const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const addComment = handelAsyncReq(async (req: Request, res: Response) => {
   // Retrieve single project gallery information using the ProjectGalleryService
-  const result = await ProjectGalleryService.addComment(req.user.id, req.params.id, req.body);
+  const result = await ProjectGalleryService.addComment(req.user.id, req.params.id as string, req.body);
 
   // Send a success response with the retrieved project information
   successResponse(res, {
@@ -89,7 +89,7 @@ const addComment = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const deleteGallery = handelAsyncReq(async (req: Request, res: Response) => {
   // Delete single project gallery information using the ProjectGalleryService
-  const result = await ProjectGalleryService.deleteGallery(req.user.id, req.params.id);
+  const result = await ProjectGalleryService.deleteGallery(req.user.id, req.params.id as string);
 
   // Send a success response with the retrieved project information
   successResponse(res, {

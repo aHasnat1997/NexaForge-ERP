@@ -66,7 +66,7 @@ const getAllOfEmployee = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the requestProduct ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Retrieve the requestProduct information using the RequestProductsService
   const result = await RequestProductsService.singleInfo(id);
@@ -85,7 +85,7 @@ const getSingle = handelAsyncReq(async (req: Request, res: Response) => {
  */
 const updateStatus = handelAsyncReq(async (req: Request, res: Response) => {
   // Extract the requestProduct ID from the request parameters
-  const id = req.params.id;
+  const id = req.params.id as string;
 
   // Extract the update data from the request body
   const updateData = req.body;

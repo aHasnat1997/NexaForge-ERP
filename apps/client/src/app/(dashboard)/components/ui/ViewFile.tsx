@@ -14,7 +14,7 @@ import {
   GetApp as DownloadIcon,
 } from '@mui/icons-material';
 import { formatFileSize } from '@/utils/formatFileSize';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 
 const PdfViewer = dynamic(() => import('./PdfViewer'), { ssr: false });
@@ -27,7 +27,7 @@ export default function ViewFile({
   file: Partial<TUploadedFile>;
   handleFileRemove?: (public_id: string) => void;
   downloadable?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const [pdfViewerOpen, setPdfViewerOpen] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string>('');
 
